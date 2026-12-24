@@ -1,1 +1,14 @@
-# course-plan
+# 學習扶助課程規畫表
+
+老師上傳評量系統的「特定學生測驗報告」，網頁自動合併成課程規畫表（Excel）。學生資料只在瀏覽器裡處理，不會上傳。
+
+網址：https://teacher-stools.github.io/course-plan/
+
+- `index.html`：成品，單一檔案。可以直接打開，或放到 GitHub Pages。
+- `src/units.js`：三個版本的單元名稱、學習內容與單元的對應。
+- `src/options.js`：教學策略、教材資源、學習困難說明的選項。
+- 修改 `src/` 後執行 `python3 tools/build.py` 重新產生 `index.html`；`node tools/check_units.js` 檢查單元對應。
+
+不要把測驗報告或規畫表放進公開的儲存庫，裡面有學生姓名與成績。
+
+JSZip 3.10.1（MIT）內含於 `index.html`。

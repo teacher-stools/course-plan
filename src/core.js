@@ -1,0 +1,141 @@
+// ── 讀取系統報告、依範本巨集「課規表」的規則整理、產生 Excel ──
+const xesc=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colName=n=>{let s='';while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s};
+const colNum=s=>[...s].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
+const circled=n=>n<=20?String.fromCharCode(0x245f+n):n<=35?String.fromCharCode(0x3250+n-20):n<=50?String.fromCharCode(0x32b0+n-35):`(${n})`;
+
+class UserError extends Error{}
+
+async function readWorkbook(buf){
+  let zip;
+  try{zip=await JSZip.loadAsync(buf)}catch{throw new UserError('這個檔案打不開。請選系統下載的 .xlsx 檔；如果是舊的 .xls，請先用 Excel 另存成 .xlsx。')}
+  const xml=async p=>{const f=zip.file(p);return f?new DOMParser().parseFromString(await f.async('string'),'application/xml'):null};
+  const els=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+  // 略過注音標示（rPh），只取儲存格看得到的文字
+  const text=n=>els(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+  const wb=await xml('xl/workbook.xml'),rel=await xml('xl/_rels/workbook.xml.rels');
+  if(!wb||!rel)throw new UserError('這不是 Excel 檔。請選系統下載的 .xlsx 檔。');
+  const target={};els(rel,'Relationship').forEach(r=>target[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const ssx=await xml('xl/sharedStrings.xml'),ss=ssx?els(ssx,'si').map(text):[];
+  const out=[];
+  for(const s of els(wb,'sheet')){
+    const id=s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const t=target[id];if(!t)continue;
+    const doc=await xml(t.startsWith('/')?t.slice(1):'xl/'+t);if(!doc)continue;
+    const rows={};
+    for(const c of els(doc,'c')){
+      const m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute('r')||'');if(!m)continue;
+      const type=c.getAttribute('t'),v=els(c,'v')[0];
+      let val=type==='s'?ss[+v?.textContent]:type==='inlineStr'?text(c):v?.textContent;
+      val=(val??'').trim();
+      if(val!=='')(rows[+m[2]]??={})[colNum(m[1])]=val;
+    }
+    out.push({name:s.getAttribute('name'),rows});
+  }
+  return out;
+}
+
+// "*****42680王小明 (5年級)" → "王小明"（範本公式固定取 3 個字，四個字的名字會被切掉，這裡取完整姓名）
+function studentName(raw){
+  const s=raw.replace(/\s*[（(][^（()）]*[)）]\s*$/,'').trim();
+  return s.replace(/^[A-Za-z]?\*+[A-Za-z0-9*]{0,5}/,'').trim()||s;
+}
+
+function parseReport(sheets){
+  const grades=[];let title='';
+  for(const s of sheets){
+    const nums=Object.keys(s.rows).map(Number).sort((a,b)=>a-b);
+    const h=nums.slice(0,10).find(r=>Object.values(s.rows[r]).includes('基本學習內容'));
+    if(!h)continue;
+    const top=s.rows[h],find=t=>+Object.keys(top).find(c=>top[c].replace(/\s/g,'')===t)||0;
+    const cNo=find('題號');if(!cNo)continue;               // 「統計表」用的是「序號」，不是逐題資料
+    const sub=s.rows[h+1]||{},cStat=find('檢測狀況統計');
+    if(!cStat)continue;
+    const subAt=re=>+Object.keys(sub).find(c=>re.test(sub[c]))||0;
+    const cO=subAt(/^[ＯOo○]$/),cX=subAt(/^[ＸXx╳✕]$/),cT=subAt(/^合計$/);
+    if(!cO||!cX||!cT)continue;
+    const cB=find('基本學習內容'),cC=find('學習表現/學習內容');
+    let cols=Object.keys(top).map(Number).filter(c=>c>cT).sort((a,b)=>a-b);
+    const body=nums.filter(r=>r>h+1&&/^\d+$/.test(s.rows[r][cNo]||'')&&s.rows[r][cB]);
+    cols=cols.filter(c=>body.some(r=>s.rows[r][c]));
+    if(!body.length||!cols.length)continue;
+    title=title||nums.filter(r=>r<h).map(r=>Object.values(s.rows[r])[0]).find(Boolean)||'';
+    grades.push({
+      name:s.name,students:cols.map(c=>studentName(top[c])),
+      items:body.map(r=>{const v=s.rows[r];return{
+        no:+v[cNo],content:v[cB],detail:v[cC]||'',
+        ok:+(v[cO]||0),ng:+(v[cX]||0),total:+(v[cT]||0),marks:cols.map(c=>v[c]||'')}})
+    });
+  }
+  if(!grades.length){
+    if(sheets.some(s=>/課程規畫表/.test(s.name)))throw new UserError('這是課程規畫表，不是測驗報告。請選從評量系統下載的「特定學生測驗報告」。範本不用上傳，已經放在這個網頁裡。');
+    throw new UserError('檔案裡找不到逐題的測驗結果。請確認下載的是評量系統的「特定學生測驗報告」，裡面要有「5年級」這類工作表。');
+  }
+  const m=/(\d{4})(\d{2})\s*(\S+)/.exec(title);
+  return{title,year:m?m[1]:String(new Date().getFullYear()),subject:m?m[3]:'',grades};
+}
+
+// ── 產生 Excel ──
+const lines=(s,per)=>String(s||'').split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil([...l].reduce((w,c)=>w+(c.charCodeAt(0)>255?1:.55),0)/per)),0);
+const cellS=(ref,s,v)=>v===''||v==null?`<c r="${ref}" s="${s}"/>`:typeof v==='number'?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+const HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+
+function planSheet({title,students,items,selected,unitRange,diffRange}){
+  const n=students.length,L=7+n,c=i=>colName(i);           // 1-7 固定欄，之後是學生，再來 4 欄日期、策略、教材、困難
+  const last=L+7,D='教學日期/缺席學生座號/教師簽名';
+  const w=[[1,1,4.86],[2,2,17.71],[3,3,19.43],[4,4,11.71],[5,7,3.57],[8,L,3.71],[L+1,L+4,9.71],[L+5,last,11.71]];
+  let r1=cellS('A1',27,title);for(let i=2;i<=L;i++)r1+=cellS(c(i)+1,28);
+  for(let i=1;i<=4;i++)r1+=cellS(c(L+i)+1,29,D);
+  r1+=cellS(c(L+5)+1,23,'教學策略: ')+cellS(c(L+6)+1,25,'教材、資源或使用平台:')+cellS(c(L+7)+1,26,'學習困難說明\n(教學後)');
+  const h2=['題號','基本學習內容','學習表現/學習內容','現今單元','學生表現○','學生表現╳','合計'],st=[1,2,2,3,4,4,5];
+  let r2=h2.map((t,i)=>cellS(c(i+1)+2,st[i],t)).join('')+students.map((t,i)=>cellS(c(8+i)+2,5,circled(i+1)+t)).join('');
+  for(let i=1;i<=7;i++)r2+=cellS(c(L+i)+2,i===4?30:24);
+  const longest=Math.max(3,...students.map(t=>[...t].length+1));
+  let body=`<row r="1" ht="20.25" customHeight="1">${r1}</row><row r="2" ht="${Math.max(73.5,longest*17+4)}" customHeight="1">${r2}</row>`;
+  items.forEach((it,k)=>{
+    const r=k+3,x=it.fill,j=a=>(a||[]).join('\n');
+    const ht=Math.max(82.5,8+14*Math.max(lines(j(x.unit),5.6),lines(j(x.strategy),5.6),lines(j(x.resource),5.6),lines(j(x.diff),5.6)));
+    body+=`<row r="${r}" ht="${Math.min(409,ht)}" customHeight="1">`+
+      cellS('A'+r,6,it.no)+cellS('B'+r,7,it.content)+cellS('C'+r,7,it.detail)+cellS('D'+r,31,j(x.unit))+
+      cellS('E'+r,9,it.ok)+cellS('F'+r,9,it.ng)+cellS('G'+r,9,it.total)+
+      it.marks.map((m,i)=>cellS(c(8+i)+r,10,m)).join('')+
+      [1,2,3,4].map(i=>cellS(c(L+i)+r,11)).join('')+
+      cellS(c(L+5)+r,31,j(x.strategy))+cellS(c(L+6)+r,31,j(x.resource))+cellS(c(L+7)+r,31,j(x.diff))+'</row>';
+  });
+  const end=Math.max(3,items.length+2);
+  const dv=(col,f)=>`<dataValidation type="list" errorStyle="information" allowBlank="1" sqref="${col}3:${col}${end}"><formula1>${f}</formula1></dataValidation>`;
+  const dvs=[[c(L+5),'B5大小!$A$2:$A$12'],[c(L+6),'B5大小!$B$2:$B$9'],[c(L+7),diffRange]];
+  if(unitRange)dvs.push(['D',unitRange]);
+  const merges=['A1:'+c(L)+1,...[1,2,3,4,5,6,7].map(i=>`${c(L+i)}1:${c(L+i)}2`)];
+  return HEAD+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${c(last)}${end}"/><sheetViews><sheetView ${selected?'tabSelected="1" ':''}workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${w.map(([a,b,x])=>`<col min="${a}" max="${b}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><dataValidations count="${dvs.length}">${dvs.map(d=>dv(...d)).join('')}</dataValidations><pageMargins left="0.3937" right="0.19685" top="0.3937" bottom="0.19685" header="0" footer="0"/><pageSetup paperSize="12" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+const listSheet=(cols,widths,head,body,rowHt)=>{
+  const n=Math.max(...cols.map(a=>a.length));let rows='';
+  for(let r=0;r<n;r++)rows+=`<row r="${r+1}" ht="${rowHt}" customHeight="1">`+cols.map((a,i)=>a[r]==null?'':cellS(colName(i+1)+(r+1),r?body:head[i],a[r])).join('')+'</row>';
+  return HEAD+`<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`;
+};
+
+// grades: [{name,students,items(含 fill)}]，units: 每個年級的「現今單元」下拉清單
+async function buildPlan({title,grades,units,diffs}){
+  const sheets=[],multi=grades.length>1;
+  const uCols=grades.map((g,i)=>['現今單元'+(multi?`（${g.name}）`:''),...(units[i]||[])]);
+  const diffCol=colName(uCols.length+1),diffRange=`選單!$${diffCol}$2:$${diffCol}$${diffs.length+1}`;
+  grades.forEach((g,i)=>{
+    const col=colName(i+1),unitRange=units[i]?.length?`選單!$${col}$2:$${col}$${units[i].length+1}`:'',sfx=multi?'_'+g.name:'';
+    const base={title,students:g.students,unitRange,diffRange};
+    sheets.push({name:('刪除全對的能力指標'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items.filter(x=>x.ng>0),selected:i===0})});
+    sheets.push({name:('課程規畫表無刪除'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items})});
+  });
+  sheets.push({name:'B5大小',xml:listSheet([['教學策略:',...STRATEGIES],['教材、資源或使用平台:',...RESOURCES]],[37.3,39.1],[18,19],20,39.75)});
+  sheets.push({name:'選單',xml:listSheet([...uCols,['學習困難說明',...diffs]],[...uCols.map(()=>40),60],[...uCols.map(()=>18),19],20,22)});
+  const z=new JSZip(),T='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+  const ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  z.file('[Content_Types].xml',HEAD+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${ct}worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/><Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>`);
+  z.file('_rels/.rels',HEAD+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${T}officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',HEAD+`<workbook ${NS}><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${sheets.map((s,i)=>s.plan?`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xesc(s.name.replace(/'/g,"''"))}'!$1:$2</definedName>`:'').join('')}</definedNames></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels',HEAD+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${T}worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rIdS" Type="${T}styles" Target="styles.xml"/><Relationship Id="rIdT" Type="${T}theme" Target="theme/theme1.xml"/></Relationships>`);
+  sheets.forEach((s,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,s.xml));
+  z.file('xl/styles.xml',TPL_STYLES);z.file('xl/theme/theme1.xml',TPL_THEME);
+  return z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
