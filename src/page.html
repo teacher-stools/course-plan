@@ -148,7 +148,8 @@ function render(){
 }
 function row(x){
   const miss=G().students.filter((_,i)=>/[ＸXx╳✕]/.test(x.marks[i]));
-  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p><div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:'全部答對'}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${FIELDS.map(([k,t])=>`<div data-k="${k}"><span class="cap">${t}</span>${x.fill[k].length?`<div class="chips ${k}">${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}</div>`:''}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'再加一個…':'請選擇…'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
+  const part=G().students.filter((_,i)=>/△/.test(x.marks[i]));
+  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p><div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:part.length?'':'全部答對'}${part.length?`${miss.length?'；':''}<b>${part.length} 人部分答對</b>　${part.map(h).join('、')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${FIELDS.map(([k,t])=>`<div data-k="${k}"><span class="cap">${t}</span>${x.fill[k].length?`<div class="chips ${k}">${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}</div>`:''}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'再加一個…':'請選擇…'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
 }
 function choices(k,x){
   if(k==='strategy')return opts(sub().strategies);
