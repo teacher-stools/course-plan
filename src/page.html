@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<!-- 禁止網頁對外連線：就算程式有問題，瀏覽器也不會讓學生資料送出去 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>學習扶助課程規畫表</title>
-<meta name="claude:search" content="國小數學學習扶助課程規畫表產生器。老師上傳評量系統下載的特定學生測驗報告，網頁自動合併成課程規畫表，再從選單填現今單元（康軒、翰林、南一）、教學策略、教材資源與學習困難說明，最後下載 Excel。淡紫色頁首、逐題卡片式表單。">
+<meta name="claude:search" content="國小學習扶助課程規畫表產生器，可用於數學、國語文和英語。老師上傳評量系統下載的特定學生測驗報告，網頁自動合併成課程規畫表，再從選單填現今單元（康軒、翰林、南一）、教學策略、教材資源與學習困難說明，最後下載 Excel。淡紫色頁首、逐題卡片式表單。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#16142a);--ink:light-dark(#1d1a3a,#f1effb);--mute:light-dark(#5a5674,#b5b0d0);--line:light-dark(#d9d6ea,#3b3760);--band:light-dark(#b9b7ff,#2d2963);--soft:light-dark(#f3f2fc,#1f1c3a);--go:light-dark(#2b2472,#c9c6ff);--goink:light-dark(#fff,#1d1a3a);--bad:light-dark(#b3231b,#ff9d94);
 --unit:light-dark(#fff27a,#5d5410);--strategy:light-dark(#cfceff,#403b8a);--resource:light-dark(#c9e4b8,#33582a);--diff:light-dark(#fad9c3,#6e4022)}
@@ -62,7 +65,7 @@ body.work footer{padding-bottom:100px}
 </style></head><body>
 <header>
 <h1>學習扶助課程規畫表</h1>
-<p>上傳評量系統下載的「特定學生測驗報告」，自動合併成課程規畫表。學生資料只在這台電腦的瀏覽器裡處理，不會上傳。</p>
+<p>上傳評量系統下載的「特定學生測驗報告」，自動合併成課程規畫表。學生資料只在這台電腦的瀏覽器裡處理，不會上傳，網頁也設定為禁止對外連線。</p>
 <input type="file" id="file" accept=".xlsx,.xlsm"><label id="drop" for="file"><b id="dropT">選擇測驗報告（.xlsx）</b><span id="dropS">點這裡選檔，或把檔案拖進來。不需要改檔名，也不用準備範本。</span></label>
 <div class="alt" id="alt"><button id="demo" type="button">先用範例試試看</button><span>範例的學生姓名與成績都是虛構的</span></div>
 <div id="err" role="alert" hidden></div>
@@ -72,12 +75,16 @@ body.work footer{padding-bottom:100px}
 <li>在學習扶助評量系統下載「特定學生測驗報告」（例如「202605特定學生測驗報告.xlsx」）。</li>
 <li>把檔案放到上面的框框，選康軒、翰林或南一，「現今單元」會自動帶入，可以再修改。</li>
 <li>點選教學策略、教材資源和學習困難說明，也可以自己打字。</li>
-<li>下載 Excel。教學後才要填的「學習困難說明」，在 Excel 裡一樣有下拉選單可以選。</li></ol></section>
+<li>下載 Excel。教學後才要填的「學習困難說明」，在 Excel 裡一樣有下拉選單可以選。</li>
+<li>不同科目分開做：每一科上傳一份報告、下載一個檔案。全部完成後按「清除資料」。</li>
+<li>列印時已設定為 A4 直式，列高也調整好了，直接列印即可。</li></ol></section>
 <section id="work" hidden>
 <div class="set">
-<label>年度<input id="year" inputmode="numeric" maxlength="4"></label>
-<label>班級名稱<input id="cls" placeholder="例如：五年甲" maxlength="20"></label>
-<fieldset><legend>教科書版本</legend><div class="seg" id="pub"></div></fieldset>
+<label>學年度<input id="year" inputmode="numeric" maxlength="3"></label>
+<fieldset><legend>學期</legend><div class="seg" id="term"></div></fieldset>
+<label>班級名稱（可不填）<input id="cls" placeholder="例如：五年甲" maxlength="20"></label>
+<fieldset><legend>科目</legend><div class="seg" id="subj"></div></fieldset>
+<fieldset id="pubBox"><legend>教科書版本</legend><div class="seg" id="pub"></div></fieldset>
 <fieldset id="gradeBox"><legend>年級</legend><div class="seg" id="grade"></div></fieldset>
 </div>
 <div class="all"><p><b>整班一起填</b>　選一個，就加到下面列出的每一題</p><select id="allS" aria-label="每題加上教學策略"></select><select id="allR" aria-label="每題加上教材資源"></select><button type="button" id="undo" disabled>復原上一步</button></div>
@@ -85,8 +92,8 @@ body.work footer{padding-bottom:100px}
 <div id="rows"></div>
 </section>
 </main>
-<footer><p>單元名稱：一到四年級依 114 學年度各版本對照資料，五、六年級依標示為 115 學年的資料整理。「現今單元」是依學習內容建議的，請以學校使用的課本為準。</p></footer>
-<div id="dock" hidden><span id="msg" role="status"></span><button class="go" id="save" type="button">下載課程規畫表</button></div>
+<footer><p>數學單元名稱：一到四年級依 114 學年度各版本對照資料，五、六年級依標示為 115 學年的資料整理。「現今單元」是依學習內容建議的，請以學校使用的課本為準。</p></footer>
+<div id="dock" hidden><span id="msg" role="status"></span><button id="clear" type="button">清除資料</button><button class="go" id="save" type="button">下載課程規畫表</button></div>
 <!--SCRIPTS-->
 <script>
 {
@@ -96,8 +103,9 @@ let S=null,undo=[],dirty=false;   // S：{rep,pub,g,view,year,cls,sample}
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const G=()=>S.rep.grades[S.g];
 const gradeNo=g=>+(/(\d)-\d+-\d+/.exec(g.items[0].content)?.[1]||/\d/.exec(g.name)?.[0]||0);
-const isMath=()=>/數學/.test(S.rep.subject)||!S.rep.subject;
-const shown=()=>G().items.filter(x=>S.view==='all'||x.ng>0);
+const isMath=()=>S.subject==='數學',sub=()=>SUBJECTS[S.subject];
+const unitsOf=n=>isMath()?unitList(S.pub,n):lessonList(S.subject,n);
+const shown=()=>G().items.filter(x=>S.view==='all'||needsWork(x));
 const opts=a=>a.map(o=>`<option>${h(o)}</option>`).join('');
 const group=(l,a)=>a.length?`<optgroup label="${h(l)}">${opts(a)}</optgroup>`:'';
 
@@ -105,7 +113,7 @@ function autoUnits(){for(const g of S.rep.grades)for(const x of g.items)if(!x.fi
 function start(rep,sample){
   rep.grades.forEach(g=>g.items.forEach(x=>x.fill={unit:[],strategy:[],resource:[],diff:[]}));
   const p=store.get('plan-pub');
-  S={rep,pub:PUBLISHERS.includes(p)?p:'康軒',g:0,view:'need',year:rep.year,cls:'',sample:!!sample};
+  S={rep,pub:PUBLISHERS.includes(p)?p:'康軒',g:0,view:'need',subject:rep.subject||'數學',...(S&&!S.sample?{year:S.year,term:S.term,cls:S.cls}:{...currentTerm(),cls:''}),sample:!!sample};
   undo=[];dirty=false;autoUnits();showWork();
 }
 function showWork(){
@@ -113,31 +121,41 @@ function showWork(){
   $('year').value=S.year;$('cls').value=S.cls;
   $('dropT').textContent=S.sample?'目前是範例，點這裡換成自己的測驗報告':'換一份測驗報告';$('dropS').textContent=S.rep.title;
   $('drop').style.paddingBlock='14px';$('alt').hidden=true;
-  $('allS').innerHTML='<option value="">每題加上教學策略…</option>'+opts(STRATEGIES);
-  $('allR').innerHTML='<option value="">每題加上教材、資源…</option>'+opts(RESOURCES);
   render();
+}
+function clearAll(){
+  S=null;undo=[];dirty=false;load.sure=null;fail('');
+  try{localStorage.removeItem('plan-pub')}catch{}
+  $('rows').innerHTML=$('head').textContent=$('msg').textContent='';$('file').value=$('year').value=$('cls').value='';
+  $('intro').hidden=false;$('work').hidden=$('dock').hidden=true;document.body.classList.remove('work');
+  $('dropT').textContent='選擇測驗報告（.xlsx）';$('dropS').textContent='資料已清除。點這裡選檔，或把檔案拖進來。';$('drop').style.paddingBlock='';$('alt').hidden=false;
+  scrollTo(0,0);
 }
 const seg=(id,list)=>$(id).innerHTML=list.map(([v,t,on])=>`<button type="button" data-v="${h(v)}" aria-pressed="${on}">${h(t)}</button>`).join('');
 function render(){
+  $('allS').innerHTML='<option value="">每題加上教學策略…</option>'+opts(sub().strategies);
+  $('allR').innerHTML='<option value="">每題加上教材、資源…</option>'+opts(sub().resources);
+  $('undo').disabled=!undo.length;$('pubBox').hidden=!isMath();
+  seg('subj',Object.keys(SUBJECTS).map(p=>[p,p,p===S.subject]));
   seg('pub',PUBLISHERS.map(p=>[p,p,p===S.pub]));
+  seg('term',[[1,'第一學期',S.term===1],[2,'第二學期',S.term===2]]);
   $('gradeBox').hidden=S.rep.grades.length<2;seg('grade',S.rep.grades.map((g,i)=>[i,g.name,i===S.g]));
-  const all=G().items,need=all.filter(x=>x.ng>0);
+  const all=G().items,need=all.filter(needsWork);
   seg('view',[['need',`需要補強 ${need.length} 題`,S.view==='need'],['all',`全部 ${all.length} 題`,S.view==='all']]);
   $('head').textContent=`${G().name}，${G().students.length} 位學生`;
-  $('rows').innerHTML=shown().map(x=>`<article data-i="${all.indexOf(x)}">${row(x)}</article>`).join('')||'<p>每一題大家都答對了，沒有需要補強的題目。</p>';
-  $('msg').textContent=isMath()?'':'這份報告不是數學科，「現今單元」請自行輸入。';
+  $('rows').innerHTML=shown().map(x=>`<article data-i="${all.indexOf(x)}">${row(x)}</article>`).join('')||'<p>每一題都答對了，沒有需要補強的題目。</p>';
+  $('msg').textContent=isMath()?'':`${S.subject}的「現今單元」請從選單選第幾${sub().lesson}，或自行輸入。`;
 }
 function row(x){
   const miss=G().students.filter((_,i)=>/[ＸXx╳✕]/.test(x.marks[i]));
   return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p><div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:'全部答對'}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${FIELDS.map(([k,t])=>`<div data-k="${k}"><span class="cap">${t}</span>${x.fill[k].length?`<div class="chips ${k}">${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}</div>`:''}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'再加一個…':'請選擇…'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
 }
 function choices(k,x){
-  if(k==='strategy')return opts(STRATEGIES);
-  if(k==='resource')return opts(RESOURCES);
-  if(k==='diff')return diffFor(x.content).map(([l,a])=>group(l,a)).join('');
-  if(!isMath())return'';
+  if(k==='strategy')return opts(sub().strategies);
+  if(k==='resource')return opts(sub().resources);
+  if(k==='diff')return diffFor(x.content,S.subject).map(([l,a])=>group(l,a)).join('');
   const n=+/C-(\d)/.exec(x.content)?.[1]||gradeNo(G()),o=[n,...[1,2,3,4,5,6].filter(i=>i!==n)];
-  return group('建議單元',suggestUnits(S.pub,x.content))+o.map(i=>group(`${S.pub} ${i} 年級`,unitList(S.pub,i))).join('');
+  return(isMath()?group('建議單元',suggestUnits(S.pub,x.content)):'')+o.map(i=>group(`${isMath()?S.pub:S.subject} ${i} 年級`,unitsOf(i))).join('');
 }
 const snap=()=>{undo.push(JSON.stringify(S.rep.grades.map(g=>g.items.map(x=>x.fill))));if(undo.length>50)undo.shift();$('undo').disabled=false;dirty=true};
 const add=(x,k,v)=>{if(v&&!x.fill[k].includes(v))x.fill[k].push(v);if(k==='unit')x.fill.touched=true};
@@ -163,6 +181,10 @@ for(const[id,k]of[['allS','strategy'],['allR','resource']])$(id).onchange=e=>{co
 $('undo').onclick=()=>{const u=undo.pop();if(!u)return;JSON.parse(u).forEach((g,i)=>g.forEach((f,j)=>S.rep.grades[i].items[j].fill=f));autoUnits();$('undo').disabled=!undo.length;render()};
 $('pub').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.pub=v;store.set('plan-pub',v);autoUnits();render();
   const n=S.rep.grades.flatMap(g=>g.items).filter(x=>x.fill.touched&&x.fill.unit.length).length;if(n)$('msg').textContent=`有 ${n} 題的單元是您自己改過的，沒有跟著換版本，請再確認。`};
+let armed=0;$('clear').onclick=()=>{const b=$('clear');if(armed){clearTimeout(armed);armed=0;b.textContent='清除資料';clearAll();return}
+  b.textContent='確定清除？再按一次';armed=setTimeout(()=>{armed=0;b.textContent='清除資料'},5000)};
+$('subj').onclick=e=>{const v=e.target.dataset.v;if(!v||v===S.subject)return;S.subject=v;autoUnits();render()};
+$('term').onclick=e=>{if(e.target.dataset.v){S.term=+e.target.dataset.v;render()}};
 $('grade').onclick=e=>{if(e.target.dataset.v){S.g=+e.target.dataset.v;render()}};
 $('view').onclick=e=>{if(e.target.dataset.v){S.view=e.target.dataset.v;render()}};
 $('year').oninput=e=>S.year=e.target.value.trim();$('cls').oninput=e=>S.cls=e.target.value.trim();
@@ -184,22 +206,22 @@ addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 
 let dl=null;if(window.claude?.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
 $('save').onclick=async()=>{
-  const cls=S.cls||'○○○',name=`數學課程規畫表_${cls}班`.replace('數學',S.rep.subject||'數學').replace(/班班$/,'班');
-  const grades=S.rep.grades,units=grades.map(g=>{const n=gradeNo(g);return isMath()?[...unitList(S.pub,n),...[1,2,3,4,5,6].filter(i=>i!==n).flatMap(i=>unitList(S.pub,i))]:[]});
-  const diffs=[...new Set([...grades.flatMap(g=>g.items.filter(x=>x.ng>0)).flatMap(x=>diffFor(x.content)).flatMap(([,a])=>a)])];
-  if(!diffs.length)diffs.push(...DIFF_GENERAL.flatMap(([,a])=>a));
+  const cls=S.cls&&'_'+S.cls.replace(/班?$/,'班'),name=`${S.year||currentTerm().year}學年度第${S.term===1?'一':'二'}學期學習扶助課程規畫表${cls}`;
+  const grades=S.rep.grades,units=grades.map(g=>{const n=gradeNo(g);return [...unitsOf(n),...[1,2,3,4,5,6].filter(i=>i!==n).flatMap(unitsOf)]});
+  const diffs=[...new Set([...grades.flatMap(g=>g.items.filter(needsWork)).flatMap(x=>diffFor(x.content,S.subject)).flatMap(([,a])=>a)])];
+  if(!diffs.length)diffs.push(...sub().general.flatMap(([,a])=>a));
   $('save').disabled=true;
   try{
-    const blob=await buildPlan({title:`${S.year}學習扶助課程規畫表_${cls}班`.replace(/班班$/,'班'),grades,units,diffs}),filename=name.replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
+    const blob=await buildPlan({title:name,grades,units,diffs,strategies:sub().strategies,resources:sub().resources}),filename=(name+'_'+S.subject).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
     if(dl)await dl.save({filename,data:blob});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-    dirty=false;$('msg').textContent='已產生 '+filename;
+    dirty=false;$('msg').textContent='已產生 '+filename+'。做下一科時，直接換一份測驗報告即可。';
   }catch(e){$('msg').textContent='沒有下載完成，請再按一次。';console.error(e)}
   $('save').disabled=false;
 };
 $('demo').onclick=()=>{
   const D=[['NC-5-3-1 理解因數、公因數與最大公因數。','ＯＯＸＯ'],['NC-5-3-2 理解倍數、公倍數與最小公倍數。','ＸＸＸＸ'],['SC-5-1-1 理解三角形三內角和為180度。','ＯＯＯＯ'],['NC-5-4-2 用通分作簡單異分母分數的比較與加減。','ＸＯＯＯ'],['SC-5-2-1 理解平行四邊形、三角形與梯形的面積公式。','ＸＯＸＯ'],['RC-5-1-2 用併式列出三步驟問題的算式，並利用逐次減項的記法記錄解題活動，同NC-5-2-2。','ＸＸＯＸ'],['SC-5-3-1 認識扇形。','ＯＯＸＯ'],['NC-5-7-1 理解分數除以整數的意義。','ＸＸＸＯ']];
-  fail('');start({title:'範例：數學 - 特定學生測驗報告統計表',year:String(new Date().getFullYear()),subject:'數學',grades:[{name:'5年級',students:['王小明','陳小華','林小美','張小安'],items:D.map(([c,m],i)=>{const k=[...m],o=k.filter(z=>z==='Ｏ').length;return{no:i+1,content:c,detail:'',ok:o,ng:4-o,total:4,marks:k}})}]},true);
+  fail('');start({title:'範例：數學 - 特定學生測驗報告統計表',subject:'數學',grades:[{name:'5年級',students:['王小明','陳小華','林小美','張小安'],items:D.map(([c,m],i)=>{const k=[...m],o=k.filter(z=>z==='Ｏ').length;return{no:i+1,content:c,detail:'',ok:o,ng:4-o,total:4,marks:k}})}]},true);
 };
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S?{S,dirty}:null);

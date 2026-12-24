@@ -46,7 +46,40 @@ const DIFF_TOPIC=[
  [/規律|變化模式/,['找不到規律','能說出規律，但無法推到後面的項次']],
  [/錢幣/,['幣值換算錯誤','付錢、找錢時算錯']]
 ];
-function diffFor(text){
-  const own=[...new Set(DIFF_TOPIC.filter(([re])=>re.test(text)).flatMap(([,o])=>o))];
-  return [...(own.length?[['這個學習內容常見的困難',own]]:[]),...DIFF_GENERAL];
+function diffFor(text,subject='數學'){
+  const{topic,general}=SUBJECTS[subject];
+  const own=[...new Set(topic.filter(([re])=>re.test(text)).flatMap(([,o])=>o))];
+  return [...(own.length?[['這個學習內容常見的困難',own]]:[]),...general];
 }
+
+// ── 國語文、英語 ──（系統報告的欄位和數學相同；單元用「第幾課」，不分出版社）
+const STRATEGIES_CH=['1.識字與部件教學','2.字卡、語詞遊戲','3.朗讀與流暢性練習','4.提問與口頭評量','5.預測、摘要等閱讀策略','6.圖像與心智圖','7.小組討論','8.句型仿寫、造句','9.學習單','10.前、後測卷','11.科技輔助','12.傳統講述','13.其他'];
+const STRATEGIES_EN=['1.字母與自然發音教學','2.字卡、圖卡教學','3.歌謠、韻文','4.遊戲與競賽','5.全身反應教學','6.角色扮演、對話練習','7.朗讀與跟讀','8.小組討論','9.學習單','10.前、後測卷','11.科技輔助','12.傳統講述','13.其他'];
+const RESOURCES_LANG=['A.科技化評量平台','B.學習扶助資源平台','C.均一教育平台','D.因材網','E.Cool English','F.繪本、讀本','G.自編教材','H.其他：'];
+const LEARNING=DIFF_GENERAL.slice(2);
+const DIFF_CH_GENERAL=[
+ ['字詞與句子',['認得的字太少，影響閱讀','形近字、同音字混淆','注音拼讀錯誤（聲調、結合韻）','寫字筆畫錯漏','語詞意思不清楚，無法運用','句型結構不完整，語句不通順']],
+ ['閱讀與寫作',['朗讀不流暢，會跳字漏字','讀完無法說出重點','只能找到表面訊息，無法推論','看不懂題目在問什麼','有想法但寫不出來','標點符號使用錯誤']],...LEARNING];
+const DIFF_CH_TOPIC=[
+ [/注音|拼音|聲調/,['聲符、韻符混淆','結合韻拼讀困難','聲調分辨不清']],
+ [/字詞|識字|國字|生字|部首|字形|字音|寫字/,['部首與部件概念不清','多音字讀音判斷錯誤','會讀但不會寫']],
+ [/語詞|詞義|詞語|成語|近義|反義/,['相近語詞分辨不清','無法從上下文推測詞義']],
+ [/句|標點|修辭|連接詞|關聯/,['關聯詞使用錯誤','句子成分缺漏','標點符號的作用分不清']],
+ [/段|篇|閱讀|文本|大意|主旨|推論|摘要/,['找不到段落重點','無法連結前後文','無法歸納文章主旨']]];
+const DIFF_EN_GENERAL=[
+ ['字母與字彙',['字母大小寫混淆','形近字母分辨不清（b/d、p/q）','字母與發音無法連結','看到單字無法拼讀','單字記不住，拼寫錯誤']],
+ ['句子與聽說',['聽不懂常用句','不敢開口說','句型結構不熟','看不懂短句或短文','大小寫、標點與空格書寫錯誤']],...LEARNING];
+const DIFF_EN_TOPIC=[
+ [/字母/,['字母名稱與字母音混淆','字母書寫格式錯誤']],
+ [/發音|拼讀|字音|音/,['母音長短音混淆','子音群拼讀困難','無法把音拼合成單字']],
+ [/字彙|單字|字詞/,['字義與圖片無法對應','數量詞或複數形錯誤']],
+ [/句|用語|文法|語法|對話/,['be 動詞、助動詞用錯','問句與答句對應錯誤']],
+ [/閱讀|短文|故事/,['無法從短文找出訊息','生字太多，影響理解']]];
+
+const SUBJECTS={
+ 數學:{strategies:STRATEGIES,resources:RESOURCES,general:DIFF_GENERAL,topic:DIFF_TOPIC},
+ 國語文:{strategies:STRATEGIES_CH,resources:RESOURCES_LANG.filter(x=>!/Cool/.test(x)).map((x,i)=>'ABCDEFG'[i]+x.slice(1)),general:DIFF_CH_GENERAL,topic:DIFF_CH_TOPIC,lesson:'課'},
+ 英語:{strategies:STRATEGIES_EN,resources:RESOURCES_LANG,general:DIFF_EN_GENERAL,topic:DIFF_EN_TOPIC,lesson:'單元'}
+};
+const subjectOf=t=>/國語|國文|語文/.test(t)&&!/英/.test(t)?'國語文':/英/.test(t)?'英語':/數學/.test(t)?'數學':'';
+const lessonList=(subject,grade)=>['上','下'].flatMap(s=>Array.from({length:subject==='國語文'?14:6},(_,i)=>`${grade}${s} 第${i+1}${SUBJECTS[subject].lesson}`));

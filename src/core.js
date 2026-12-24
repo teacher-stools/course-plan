@@ -72,19 +72,42 @@ function parseReport(sheets){
     throw new UserError('檔案裡找不到逐題的測驗結果。請確認下載的是評量系統的「特定學生測驗報告」，裡面要有「5年級」這類工作表。');
   }
   const m=/(\d{4})(\d{2})\s*(\S+)/.exec(title);
-  return{title,year:m?m[1]:String(new Date().getFullYear()),subject:m?m[3]:'',grades};
+  return{title,subject:subjectOf(m?m[3]:title),grades};
 }
 
 // ── 產生 Excel ──
-const lines=(s,per)=>String(s||'').split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil([...l].reduce((w,c)=>w+(c.charCodeAt(0)>255?1:.55),0)/per)),0);
+// 標楷體是等寬字：全形字寬＝字級，半形字寬＝一半。照 Excel 的換行方式算出需要幾行，列高就不用再手動調
+function wrapLines(text,colPx,pt=10){
+  const em=pt*4/3,max=colPx-7;let total=0;
+  for(const para of String(text||'').split('\n')){
+    let n=1,w=0,prev=0;
+    for(const tok of para.match(/[\x21-\x7e]+|\s|[^\x00-\x7f]/g)||[]){
+      let tw=[...tok].reduce((a,ch)=>a+(ch.charCodeAt(0)<128?em/2:em),0);
+      if(w+tw>max){
+        // 標點不能放在行首，會把前一個字一起帶到下一行
+        const carry=/^[，。、：；！？）」』】》]/.test(tok)?prev:0;
+        n++;w=carry;
+        while(tw>max){n++;tw-=max}
+      }
+      w+=tw;prev=tw;
+    }
+    total+=n;
+  }
+  return total;
+}
+const textHeight=(text,px,pt=10)=>wrapLines(text,px,pt)*pt*1.42+8;
+// 學年度：8 月到隔年 1 月是第一學期，2 月到 7 月是第二學期
+function currentTerm(d=new Date()){const y=d.getFullYear()-1911,m=d.getMonth()+1;return m>=8?{year:y,term:1}:m===1?{year:y-1,term:1}:{year:y-1,term:2}}
 const cellS=(ref,s,v)=>v===''||v==null?`<c r="${ref}" s="${s}"/>`:typeof v==='number'?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
 const HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-function planSheet({title,students,items,selected,unitRange,diffRange}){
+function planSheet({title,stratN,resN,students,items,selected,unitRange,diffRange}){
   const n=students.length,L=7+n,c=i=>colName(i);           // 1-7 固定欄，之後是學生，再來 4 欄日期、策略、教材、困難
   const last=L+7,D='教學日期/缺席學生座號/教師簽名';
-  const w=[[1,1,4.86],[2,2,17.71],[3,3,19.43],[4,4,11.71],[5,7,3.57],[8,L,3.71],[L+1,L+4,9.71],[L+5,last,11.71]];
+  // 欄寬（像素），依 A4 直式安排；Excel 欄寬＝像素÷8
+  const W={no:28,B:104,C:200,D:80,cnt:23,stu:24,date:54,P:68,Q:68,R:80};
+  const w=[[1,1,W.no],[2,2,W.B],[3,3,W.C],[4,4,W.D],[5,7,W.cnt],[8,L,W.stu],[L+1,L+4,W.date],[L+5,L+5,W.P],[L+6,L+6,W.Q],[last,last,W.R]].map(([a,b,x])=>[a,b,x/8]);
   let r1=cellS('A1',27,title);for(let i=2;i<=L;i++)r1+=cellS(c(i)+1,28);
   for(let i=1;i<=4;i++)r1+=cellS(c(L+i)+1,29,D);
   r1+=cellS(c(L+5)+1,23,'教學策略: ')+cellS(c(L+6)+1,25,'教材、資源或使用平台:')+cellS(c(L+7)+1,26,'學習困難說明\n(教學後)');
@@ -92,11 +115,11 @@ function planSheet({title,students,items,selected,unitRange,diffRange}){
   let r2=h2.map((t,i)=>cellS(c(i+1)+2,st[i],t)).join('')+students.map((t,i)=>cellS(c(8+i)+2,5,circled(i+1)+t)).join('');
   for(let i=1;i<=7;i++)r2+=cellS(c(L+i)+2,i===4?30:24);
   const longest=Math.max(3,...students.map(t=>[...t].length+1));
-  let body=`<row r="1" ht="20.25" customHeight="1">${r1}</row><row r="2" ht="${Math.max(73.5,longest*17+4)}" customHeight="1">${r2}</row>`;
+  let body=`<row r="1" ht="20.25" customHeight="1">${r1}</row><row r="2" ht="${Math.max(96,longest*17.5+6)}" customHeight="1">${r2}</row>`;
   items.forEach((it,k)=>{
     const r=k+3,x=it.fill,j=a=>(a||[]).join('\n');
-    const ht=Math.max(82.5,8+14*Math.max(lines(j(x.unit),5.6),lines(j(x.strategy),5.6),lines(j(x.resource),5.6),lines(j(x.diff),5.6)));
-    body+=`<row r="${r}" ht="${Math.min(409,ht)}" customHeight="1">`+
+    const ht=Math.max(60,textHeight(it.content,W.B),textHeight(it.detail,W.C),textHeight(j(x.unit),W.D),textHeight(j(x.strategy),W.P),textHeight(j(x.resource),W.Q),textHeight(j(x.diff),W.R));
+    body+=`<row r="${r}" ht="${Math.min(409,Math.ceil(ht))}" customHeight="1">`+
       cellS('A'+r,6,it.no)+cellS('B'+r,7,it.content)+cellS('C'+r,7,it.detail)+cellS('D'+r,31,j(x.unit))+
       cellS('E'+r,9,it.ok)+cellS('F'+r,9,it.ng)+cellS('G'+r,9,it.total)+
       it.marks.map((m,i)=>cellS(c(8+i)+r,10,m)).join('')+
@@ -105,29 +128,30 @@ function planSheet({title,students,items,selected,unitRange,diffRange}){
   });
   const end=Math.max(3,items.length+2);
   const dv=(col,f)=>`<dataValidation type="list" errorStyle="information" allowBlank="1" sqref="${col}3:${col}${end}"><formula1>${f}</formula1></dataValidation>`;
-  const dvs=[[c(L+5),'B5大小!$A$2:$A$12'],[c(L+6),'B5大小!$B$2:$B$9'],[c(L+7),diffRange]];
+  const dvs=[[c(L+5),'B5大小!$A$2:$A$'+(stratN+1)],[c(L+6),'B5大小!$B$2:$B$'+(resN+1)],[c(L+7),diffRange]];
   if(unitRange)dvs.push(['D',unitRange]);
   const merges=['A1:'+c(L)+1,...[1,2,3,4,5,6,7].map(i=>`${c(L+i)}1:${c(L+i)}2`)];
-  return HEAD+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${c(last)}${end}"/><sheetViews><sheetView ${selected?'tabSelected="1" ':''}workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${w.map(([a,b,x])=>`<col min="${a}" max="${b}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><dataValidations count="${dvs.length}">${dvs.map(d=>dv(...d)).join('')}</dataValidations><pageMargins left="0.3937" right="0.19685" top="0.3937" bottom="0.19685" header="0" footer="0"/><pageSetup paperSize="12" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  return HEAD+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${c(last)}${end}"/><sheetViews><sheetView ${selected?'tabSelected="1" ':''}workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${w.map(([a,b,x])=>`<col min="${a}" max="${b}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><dataValidations count="${dvs.length}">${dvs.map(d=>dv(...d)).join('')}</dataValidations><printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
 const listSheet=(cols,widths,head,body,rowHt)=>{
   const n=Math.max(...cols.map(a=>a.length));let rows='';
   for(let r=0;r<n;r++)rows+=`<row r="${r+1}" ht="${rowHt}" customHeight="1">`+cols.map((a,i)=>a[r]==null?'':cellS(colName(i+1)+(r+1),r?body:head[i],a[r])).join('')+'</row>';
-  return HEAD+`<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`;
+  return HEAD+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 };
 
 // grades: [{name,students,items(含 fill)}]，units: 每個年級的「現今單元」下拉清單
-async function buildPlan({title,grades,units,diffs}){
+const needsWork=x=>x.ng>0||x.marks.some(m=>/△/.test(m));   // 有人答錯或部分答對
+async function buildPlan({title,grades,units,diffs,strategies,resources}){
   const sheets=[],multi=grades.length>1;
   const uCols=grades.map((g,i)=>['現今單元'+(multi?`（${g.name}）`:''),...(units[i]||[])]);
   const diffCol=colName(uCols.length+1),diffRange=`選單!$${diffCol}$2:$${diffCol}$${diffs.length+1}`;
   grades.forEach((g,i)=>{
     const col=colName(i+1),unitRange=units[i]?.length?`選單!$${col}$2:$${col}$${units[i].length+1}`:'',sfx=multi?'_'+g.name:'';
-    const base={title,students:g.students,unitRange,diffRange};
-    sheets.push({name:('刪除全對的能力指標'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items.filter(x=>x.ng>0),selected:i===0})});
+    const base={title,stratN:strategies.length,resN:resources.length,students:g.students,unitRange,diffRange};
+    sheets.push({name:('刪除全對的能力指標'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items.filter(needsWork),selected:i===0})});
     sheets.push({name:('課程規畫表無刪除'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items})});
   });
-  sheets.push({name:'B5大小',xml:listSheet([['教學策略:',...STRATEGIES],['教材、資源或使用平台:',...RESOURCES]],[37.3,39.1],[18,19],20,39.75)});
+  sheets.push({name:'B5大小',xml:listSheet([['教學策略:',...strategies],['教材、資源或使用平台:',...resources]],[37.3,39.1],[18,19],20,39.75)});
   sheets.push({name:'選單',xml:listSheet([...uCols,['學習困難說明',...diffs]],[...uCols.map(()=>40),60],[...uCols.map(()=>18),19],20,22)});
   const z=new JSZip(),T='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
   const ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
