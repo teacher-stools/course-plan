@@ -1,38 +1,47 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <!-- 禁止網頁對外連線：就算程式有問題，瀏覽器也不會讓學生資料送出去 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>學習扶助課程規畫表</title>
 <meta name="claude:search" content="國小學習扶助課程規畫表產生器，可用於數學、國語文和英語。老師上傳評量系統下載的特定學生測驗報告，網頁自動合併成課程規畫表，再從選單填現今單元（康軒、翰林、南一）、教學策略、教材資源與學習困難說明，最後下載 Excel。淡紫色頁首、逐題卡片式表單。">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#16142a);--ink:light-dark(#1d1a3a,#f1effb);--mute:light-dark(#5a5674,#b5b0d0);--line:light-dark(#d9d6ea,#3b3760);--band:light-dark(#b9b7ff,#2d2963);--soft:light-dark(#f3f2fc,#1f1c3a);--go:light-dark(#2b2472,#c9c6ff);--goink:light-dark(#fff,#1d1a3a);--bad:light-dark(#b3231b,#ff9d94);
+/*FONT*/:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1d19);--ink:light-dark(#17302a,#eef6f2);--mute:light-dark(#4d655d,#a9c2b8);--line:light-dark(#d3dfda,#33504a);--band:light-dark(#1f5c49,#123a2e);--dot:light-dark(#d3ecdf,#1f5c49);--soft:light-dark(#eef6f2,#172a25);--go:light-dark(#1f5c49,#a5dcc4);--goink:light-dark(#fff,#0f1d19);--bad:light-dark(#b3231b,#ff9d94);
 --unit:light-dark(#fff27a,#5d5410)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Huninn,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;font-synthesis-weight:none}
 header,main,footer{padding-inline:max(5vw,16px)}
 header>*,main>*,footer>*{max-width:1180px;margin-inline:auto}
-header{background:var(--band);padding-block:32px 36px}
-h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin-block:0 8px;font-weight:800}
+header{background:var(--band);color:#fff;padding-block:clamp(36px,6vw,72px);border-bottom:12px solid #c99762;position:relative}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px 56px;align-items:center}
+h1{font-size:clamp(36px,5.4vw,62px);line-height:1.2;margin-block:0 14px;font-weight:400}h1 span{display:inline-block}
+.lead{font-size:clamp(17px,1.7vw,20px);margin-bottom:24px}
+.art{width:100%;height:auto;display:block}
 h2{font-size:22px;margin-block:0 4px}
 p{margin-block:0 12px;max-width:44em}
-header p{max-width:40em}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 12px;max-width:100%}
 button{cursor:pointer}
-:focus-visible{outline:3px solid light-dark(#5b4bff,#c9c6ff);outline-offset:2px}
+:focus-visible{outline:3px solid light-dark(#d9480f,#ffd84d);outline-offset:2px}
 .go{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:700;padding-inline:22px}
-#drop{display:grid;gap:6px;justify-items:center;text-align:center;border:2px dashed currentColor;border-radius:14px;background:var(--bg);padding:clamp(24px,5vw,48px) 16px;margin-top:20px;cursor:pointer}
-#drop.over{background:var(--unit)}
-#drop b{font-size:20px}#drop span{color:var(--mute)}
+#drop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#fff;color:#17302a;border-radius:18px;padding:14px;cursor:pointer}
+#drop.over{background:#fff3a8}
+#dropT{background:#ffd84d;border-radius:11px;padding:13px 24px;font-size:20px;font-weight:400;line-height:1.4}
+#drop:hover #dropT{background:#ffe685}
+#dropS{color:#4d655d;flex:1 1 11em}
 #file{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-#file:focus-visible+#drop{outline:3px solid #5b4bff;outline-offset:3px}
-.alt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px}
+#file:focus-visible+#drop{outline:3px solid #ffd84d;outline-offset:3px}
+.alt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:16px;font-size:15px}.alt button{background:none;color:#fff;border-color:#fff8}.alt button:hover{background:#fff2}
+.safe{margin:18px 0 0;font-size:15px;color:#d5eadf}
+body.work header{padding-block:22px}body.work .hero{grid-template-columns:minmax(0,1fr)}body.work .hero>div{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between}body.work .art,body.work .lead,body.work .safe{display:none}body.work h1{font-size:28px;margin:0}body.work #drop{padding:8px}body.work #dropT{font-size:16px;padding:8px 16px}
 #err{background:var(--bg);color:var(--bad);border-radius:8px;padding:10px 14px;margin-top:12px;font-weight:600}
 main{padding-block:28px 110px}
-ol{padding-left:1.4em;margin-block:0 0;max-width:46em}li{margin-bottom:8px}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.steps svg{width:100%;height:auto;display:block;border-radius:18px;margin-bottom:14px}.steps h3{font-size:20px;font-weight:400;margin:0 0 4px}.steps p,.tips p{margin:0}
+.tips{background:var(--soft);border-radius:18px;padding:22px 26px;margin-top:36px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px}.tips b{display:block;font-weight:400;font-size:17px}.tips p{color:var(--mute);font-size:15px}
+#intro h2{font-size:30px;font-weight:400}
 .set{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:end;margin-bottom:24px}
 .set label,fieldset{display:grid;gap:4px;font-weight:600;font-size:15px}
 .set input{width:9em;font-weight:400}#cls{width:12em}
@@ -52,7 +61,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}
 .note{--k:#7fd6e8;--t:light-dark(#c5eef6,#1d5663);--e:light-dark(#eefafd,#132830)}
 article{padding-block:4px}
 .q{display:grid;grid-template-columns:36px 1fr;gap:0 12px;align-content:start;line-height:1.5;padding:8px 12px 8px 0}
-.no{font-weight:800;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--band)}
+.no{font-weight:800;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--dot)}
 .q p{margin-block:5px 6px;font-weight:600}
 .who{font-size:14px;color:var(--mute)}.who b{color:var(--bad);font-weight:700}
 .who{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.who i{font-style:normal;border-radius:99px;padding:1px 10px;color:var(--ink);background:light-dark(#ffdeda,#5c2622)}.who i.pt{background:light-dark(#ffeeb0,#574a10)}
@@ -71,9 +80,8 @@ details{font-size:14px;color:var(--mute)}summary{cursor:pointer;padding-block:4p
 .cell input{width:100%;min-height:36px;padding:4px 8px}
 #prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-top:4px}
 #prog span{display:block;width:180px;height:10px;border-radius:9px;background:var(--e);overflow:hidden;outline:1px solid var(--line)}#prog span::before{content:"";display:block;height:100%;width:var(--w);background:var(--k);transition:width .3s}
-.top{display:grid;grid-template-columns:1fr auto;gap:0 32px;align-items:end}.top svg{width:300px;height:auto;display:block;margin-bottom:-20px}
-body.work .top svg{width:190px}
-@media(max-width:820px){.top{grid-template-columns:1fr}.top svg{display:none}}
+@media(max-width:860px){.hero,body.work .hero{grid-template-columns:minmax(0,1fr)}.art{max-width:440px}}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}.steps li{display:grid;grid-template-columns:110px 1fr;gap:0 16px;align-items:center}.steps svg{margin:0}.tips{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px);max-width:none;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:flex-end}
 #msg{font-size:15px;color:var(--mute)}
@@ -85,20 +93,19 @@ body.work footer{padding-bottom:100px}
 @media(max-width:480px){.cell{padding-left:7.6em}.cell.diff{min-height:64px}.cell .cap{width:6.4em}.all select,.all button{width:100%}}
 </style></head><body>
 <header>
-<div class="top"><div><h1>學習扶助課程規畫表</h1>
-<p>上傳評量系統下載的「特定學生測驗報告」，自動合併成課程規畫表。學生資料只在這台電腦的瀏覽器裡處理，不會上傳，網頁也設定為禁止對外連線。</p></div><svg viewBox="0 0 300 170" aria-hidden="true"><g transform="rotate(-4 130 100)"><rect x="34" y="18" width="190" height="160" rx="10" fill="#fff"/><rect x="48" y="32" width="96" height="10" rx="5" fill="#2b2472"/><g><rect x="48" y="54" width="36" height="20" rx="5" fill="#ffe24d"/><rect x="90" y="54" width="36" height="20" rx="5" fill="#c79bff"/><rect x="132" y="54" width="36" height="20" rx="5" fill="#9fdc84"/><rect x="174" y="54" width="36" height="20" rx="5" fill="#ffb58a"/><rect x="48" y="80" width="36" height="24" rx="5" fill="#fff3a8"/><rect x="90" y="80" width="36" height="24" rx="5" fill="#e6d3ff"/><rect x="132" y="80" width="36" height="24" rx="5" fill="#cfeebf"/><rect x="174" y="80" width="36" height="24" rx="5" fill="#ffdcc6"/><rect x="48" y="110" width="36" height="24" rx="5" fill="#fff3a8"/><rect x="90" y="110" width="36" height="24" rx="5" fill="#e6d3ff"/><rect x="132" y="110" width="36" height="24" rx="5" fill="#eeedf6"/><rect x="174" y="110" width="36" height="24" rx="5" fill="#eeedf6"/></g></g><g transform="translate(166 132) rotate(-38)"><path d="M0 0 22-11V11Z" fill="#f6d3ab"/><path d="M0 0 8-4V4Z" fill="#1d1a3a"/><rect x="22" y="-11" width="86" height="22" fill="#ff7a4d"/><rect x="22" y="-4" width="86" height="8" fill="#ff9a75"/><rect x="108" y="-11" width="10" height="22" fill="#d9d6ea"/><rect x="118" y="-11" width="16" height="22" rx="6" fill="#ff9db0"/></g></svg></div>
-<input type="file" id="file" accept=".xlsx,.xlsm"><label id="drop" for="file"><b id="dropT">選擇測驗報告（.xlsx）</b><span id="dropS">點這裡選檔，或把檔案拖進來。不需要改檔名，也不用準備範本。</span></label>
+<div class="hero"><div><h1><span>學習扶助</span><span>課程規畫表</span></h1>
+<p class="lead">放進測驗報告，自動合併成課程規畫表。</p>
+<div><input type="file" id="file" accept=".xlsx,.xlsm"><label id="drop" for="file"><b id="dropT">選擇測驗報告</b><span id="dropS">或把 Excel 檔拖進來</span></label>
 <div class="alt" id="alt"><button id="demo" type="button">先用範例試試看</button><span>範例的學生姓名與成績都是虛構的</span></div>
 <div id="err" role="alert" hidden></div>
+<p class="safe">學生資料只在這台電腦裡處理，不會上傳。</p></div></div><svg class="art" viewBox="0 0 520 380" aria-hidden="true"><g transform="rotate(-7 117.0 174.0)"><rect x="22" y="56" width="190" height="236" rx="10" fill="#fdf8ec"/><rect x="36" y="70" width="105" height="9" rx="4.5" fill="#17302a"/><rect x="36" y="93.0" width="68" height="6" rx="3" fill="#cfc6ae"/><circle cx="126.5" cy="96.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M151.0 91.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="185.4" cy="96.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><rect x="36" y="125.7" width="68" height="6" rx="3" fill="#cfc6ae"/><path d="M121.5 123.7l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><path d="M151.0 123.7l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="185.4" cy="128.7" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><rect x="36" y="158.3" width="68" height="6" rx="3" fill="#cfc6ae"/><circle cx="126.5" cy="161.3" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><circle cx="156.0" cy="161.3" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M180.4 156.3l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><rect x="36" y="191.0" width="68" height="6" rx="3" fill="#cfc6ae"/><path d="M121.5 189.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="156.0" cy="194.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><circle cx="185.4" cy="194.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><rect x="36" y="223.7" width="68" height="6" rx="3" fill="#cfc6ae"/><circle cx="126.5" cy="226.7" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M151.0 221.7l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><path d="M180.4 221.7l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><rect x="36" y="256.3" width="68" height="6" rx="3" fill="#cfc6ae"/><circle cx="126.5" cy="259.3" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M151.0 254.3l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="185.4" cy="259.3" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/></g><path d="M218 78C250 34 300 30 330 58" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 12"/><path d="M314 60l18 0-1-19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(4 353.0 214.0)"><rect x="216" y="98" width="274" height="232" rx="10" fill="#fff"/><rect x="230" y="112" width="137" height="9" rx="4.5" fill="#17302a"/><rect x="230.0" y="134" width="57.0" height="21.4" rx="4" fill="#ffe24d"/><rect x="230.0" y="161.4" width="57.0" height="30.6" rx="4" fill="#fff3a8"/><rect x="230.0" y="198.1" width="57.0" height="30.6" rx="4" fill="#fff3a8"/><rect x="230.0" y="234.7" width="57.0" height="30.6" rx="4" fill="#fff3a8"/><rect x="230.0" y="271.4" width="57.0" height="30.6" rx="4" fill="#fff3a8"/><rect x="293.0" y="134" width="57.0" height="21.4" rx="4" fill="#c79bff"/><rect x="293.0" y="161.4" width="57.0" height="30.6" rx="4" fill="#e6d3ff"/><rect x="293.0" y="198.1" width="57.0" height="30.6" rx="4" fill="#e6d3ff"/><rect x="293.0" y="234.7" width="57.0" height="30.6" rx="4" fill="#e6d3ff"/><rect x="293.0" y="271.4" width="57.0" height="30.6" rx="4" fill="#e6d3ff"/><rect x="356.0" y="134" width="57.0" height="21.4" rx="4" fill="#9fdc84"/><rect x="356.0" y="161.4" width="57.0" height="30.6" rx="4" fill="#cfeebf"/><rect x="356.0" y="198.1" width="57.0" height="30.6" rx="4" fill="#cfeebf"/><rect x="356.0" y="234.7" width="57.0" height="30.6" rx="4" fill="#e9f0ed"/><rect x="356.0" y="271.4" width="57.0" height="30.6" rx="4" fill="#e9f0ed"/><rect x="419.0" y="134" width="57.0" height="21.4" rx="4" fill="#ffb58a"/><rect x="419.0" y="161.4" width="57.0" height="30.6" rx="4" fill="#ffdcc6"/><rect x="419.0" y="198.1" width="57.0" height="30.6" rx="4" fill="#ffdcc6"/><rect x="419.0" y="234.7" width="57.0" height="30.6" rx="4" fill="#e9f0ed"/><rect x="419.0" y="271.4" width="57.0" height="30.6" rx="4" fill="#e9f0ed"/></g><g transform="translate(396 300) rotate(-42) scale(1.15)"><path d="M0 0 22-11V11Z" fill="#f6d3ab"/><path d="M0 0 8-4V4Z" fill="#17302a"/><rect x="22" y="-11" width="86" height="22" fill="#ff7a4d"/><rect x="22" y="-4" width="86" height="8" fill="#ff9a75"/><rect x="108" y="-11" width="10" height="22" fill="#dfe6e3"/><rect x="118" y="-11" width="16" height="22" rx="6" fill="#ff9db0"/></g><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".8"><path d="M452 34l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z"/><path d="M40 330c14-14 24 14 38 0s24 14 38 0"/><path d="M168 22v18M159 31h18"/></g></svg></div>
 </header>
 <main>
-<section id="intro"><h2>怎麼使用</h2><ol>
-<li>在學習扶助評量系統下載「特定學生測驗報告」（例如「202605特定學生測驗報告.xlsx」）。</li>
-<li>把檔案放到上面的框框，選康軒、翰林或南一，「現今單元」會自動帶入，可以再修改。國語文和英語則是帶入報告裡的「教學重點」。</li>
-<li>點選教學策略、教材資源和學習困難說明，也可以自己打字。</li>
-<li>下載 Excel。教學後才要填的「學習困難說明」，在 Excel 裡一樣有下拉選單可以選。</li>
-<li>不同科目分開做：每一科上傳一份報告、下載一個檔案。全部完成後按「清除資料」。</li>
-<li>列印時已設定為 A4 直式，列高也調整好了，直接列印即可。</li></ol></section>
+<section id="intro"><h2>三個步驟就完成</h2><ol class="steps">
+<li><svg viewBox="0 0 320 190" aria-hidden="true"><rect width="320" height="190" fill="#ffe9a0"/><g transform="rotate(-4 157.0 121.0)"><rect x="92" y="26" width="130" height="190" rx="10" fill="#fdf8ec"/><rect x="106" y="40" width="72" height="9" rx="4.5" fill="#17302a"/><rect x="106" y="63.0" width="47" height="6" rx="3" fill="#cfc6ae"/><circle cx="163.5" cy="66.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M178.7 61.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="203.8" cy="66.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><rect x="106" y="93.0" width="47" height="6" rx="3" fill="#cfc6ae"/><path d="M158.5 91.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><path d="M178.7 91.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="203.8" cy="96.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><rect x="106" y="123.0" width="47" height="6" rx="3" fill="#cfc6ae"/><circle cx="163.5" cy="126.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><circle cx="183.7" cy="126.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M198.8 121.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><rect x="106" y="153.0" width="47" height="6" rx="3" fill="#cfc6ae"/><path d="M158.5 151.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><circle cx="183.7" cy="156.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><circle cx="203.8" cy="156.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><rect x="106" y="183.0" width="47" height="6" rx="3" fill="#cfc6ae"/><circle cx="163.5" cy="186.0" r="5.5" fill="none" stroke="#2f8f6b" stroke-width="3"/><path d="M178.7 181.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/><path d="M198.8 181.0l10 10m0-10l-10 10" stroke="#e0492f" stroke-width="3.4" stroke-linecap="round"/></g><g transform="translate(232 136)"><circle r="26" fill="#e0702f"/><path d="M0-11V10M-9 2l9 9 9-9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div><h3>下載測驗報告</h3><p>在評量系統下載「特定學生測驗報告」，直接放進來。不用改檔名，也不用準備範本。</p></div></li>
+<li><svg viewBox="0 0 320 190" aria-hidden="true"><rect width="320" height="190" fill="#e3d2ff"/><g transform="rotate(-3 131.0 129.0)"><rect x="38" y="34" width="186" height="190" rx="10" fill="#fff"/><rect x="52" y="48" width="93" height="9" rx="4.5" fill="#17302a"/><rect x="52.0" y="70" width="35.0" height="20.4" rx="4" fill="#ffe24d"/><rect x="52.0" y="96.4" width="35.0" height="29.2" rx="4" fill="#fff3a8"/><rect x="52.0" y="131.6" width="35.0" height="29.2" rx="4" fill="#fff3a8"/><rect x="52.0" y="166.8" width="35.0" height="29.2" rx="4" fill="#fff3a8"/><rect x="93.0" y="70" width="35.0" height="20.4" rx="4" fill="#c79bff"/><rect x="93.0" y="96.4" width="35.0" height="29.2" rx="4" fill="#e6d3ff"/><rect x="93.0" y="131.6" width="35.0" height="29.2" rx="4" fill="#e6d3ff"/><rect x="93.0" y="166.8" width="35.0" height="29.2" rx="4" fill="#e6d3ff"/><rect x="134.0" y="70" width="35.0" height="20.4" rx="4" fill="#9fdc84"/><rect x="134.0" y="96.4" width="35.0" height="29.2" rx="4" fill="#cfeebf"/><rect x="134.0" y="131.6" width="35.0" height="29.2" rx="4" fill="#e9f0ed"/><rect x="134.0" y="166.8" width="35.0" height="29.2" rx="4" fill="#e9f0ed"/><rect x="175.0" y="70" width="35.0" height="20.4" rx="4" fill="#ffb58a"/><rect x="175.0" y="96.4" width="35.0" height="29.2" rx="4" fill="#ffdcc6"/><rect x="175.0" y="131.6" width="35.0" height="29.2" rx="4" fill="#e9f0ed"/><rect x="175.0" y="166.8" width="35.0" height="29.2" rx="4" fill="#e9f0ed"/></g><rect x="176" y="62" width="122" height="98" rx="10" fill="#fff" stroke="#5a3b96" stroke-width="3"/><rect x="188" y="76" width="98" height="20" rx="5" fill="#c79bff"/><rect x="188" y="104" width="76" height="8" rx="4" fill="#cdbfe4"/><rect x="188" y="122" width="88" height="8" rx="4" fill="#cdbfe4"/><rect x="188" y="140" width="62" height="8" rx="4" fill="#cdbfe4"/><path d="M262 90l0 27 7-6 6 12 7-4-6-11 9-1z" fill="#17302a" stroke="#fff" stroke-width="2"/></svg><div><h3>點選要填的內容</h3><p>數學選好版本，現今單元會自動帶入；國語文和英語會帶入教學重點。其他欄位用選的，也能自己打字。</p></div></li>
+<li><svg viewBox="0 0 320 190" aria-hidden="true"><rect width="320" height="190" fill="#c6ebd8"/><rect x="72" y="66" width="176" height="82" rx="14" fill="#1f5c49"/><rect x="96" y="22" width="128" height="50" rx="6" fill="#fff"/><circle cx="226" cy="88" r="6" fill="#ffd84d"/><rect x="88" y="104" width="144" height="10" rx="5" fill="#123a2e"/><path d="M98 109H222V178H98z" fill="#fff"/><rect x="108" y="118" width="22" height="14" rx="3" fill="#ffe24d"/><rect x="108" y="137" width="22" height="14" rx="3" fill="#fff3a8"/><rect x="108" y="156" width="22" height="14" rx="3" fill="#fff3a8"/><rect x="135" y="118" width="22" height="14" rx="3" fill="#c79bff"/><rect x="135" y="137" width="22" height="14" rx="3" fill="#e6d3ff"/><rect x="135" y="156" width="22" height="14" rx="3" fill="#e6d3ff"/><rect x="162" y="118" width="22" height="14" rx="3" fill="#9fdc84"/><rect x="162" y="137" width="22" height="14" rx="3" fill="#cfeebf"/><rect x="162" y="156" width="22" height="14" rx="3" fill="#cfeebf"/><rect x="189" y="118" width="22" height="14" rx="3" fill="#ffb58a"/><rect x="189" y="137" width="22" height="14" rx="3" fill="#ffdcc6"/><rect x="189" y="156" width="22" height="14" rx="3" fill="#ffdcc6"/></svg><div><h3>下載 Excel 列印</h3><p>字型、列高和 A4 直式都設定好了，打開就能印。</p></div></li></ol>
+<div class="tips"><p><b>教學後才填的學習困難說明</b>可以先空著，下載的 Excel 裡一樣有選單可以選。</p><p><b>數學、國語文、英語分開做</b>每一科放一份報告、下載一個檔案，全部做完再按「清除資料」。</p></div></section>
 <section id="work" hidden>
 <div class="set">
 <label>學年度<input id="year" inputmode="numeric" maxlength="3"></label>
@@ -142,8 +149,8 @@ function start(rep,sample){
 function showWork(){
   $('intro').hidden=true;$('work').hidden=$('dock').hidden=false;document.body.classList.add('work');
   $('year').value=S.year;$('cls').value=S.cls;
-  $('dropT').textContent=S.sample?'目前是範例，點這裡換成自己的測驗報告':'換一份測驗報告';$('dropS').textContent=S.rep.title;
-  $('drop').style.paddingBlock='14px';$('alt').hidden=true;
+  $('dropT').textContent=S.sample?'換成自己的測驗報告':'換一份測驗報告';$('dropS').textContent=S.rep.title;
+  $('alt').hidden=true;
   render();
 }
 function clearAll(){
@@ -151,7 +158,7 @@ function clearAll(){
   try{localStorage.removeItem('plan-pub')}catch{}
   $('rows').innerHTML=$('head').textContent=$('msg').textContent='';$('file').value=$('year').value=$('cls').value='';
   $('intro').hidden=false;$('work').hidden=$('dock').hidden=true;document.body.classList.remove('work');
-  $('dropT').textContent='選擇測驗報告（.xlsx）';$('dropS').textContent='資料已清除。點這裡選檔，或把檔案拖進來。';$('drop').style.paddingBlock='';$('alt').hidden=false;
+  $('dropT').textContent='選擇測驗報告';$('dropS').textContent='資料已清除，可以放下一份';$('alt').hidden=false;
   scrollTo(0,0);
 }
 const seg=(id,list)=>$(id).innerHTML=list.map(([v,t,on])=>`<button type="button" data-v="${h(v)}" aria-pressed="${on}">${h(t)}</button>`).join('');
