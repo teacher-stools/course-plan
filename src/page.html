@@ -55,7 +55,7 @@ details{font-size:14px;color:var(--mute);margin-top:6px}summary{cursor:pointer;p
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:36px;text-align:left;border:0;border-radius:6px;padding:5px 10px;font-size:15px;line-height:1.4}
 .chips button::after{content:" ×";font-weight:700;opacity:.65}
-.unit button{background:var(--unit)}.strategy button{background:var(--strategy)}.resource button{background:var(--resource)}.diff button{background:var(--diff)}
+.unit button{background:var(--unit)}.strategy button{background:var(--strategy)}.resource button{background:var(--resource)}.diff button{background:var(--diff)}.note button{background:var(--soft);outline:1px solid var(--line)}
 #dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px);max-width:none;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:flex-end}
 #msg{font-size:15px;color:var(--mute)}
 footer{background:var(--soft);padding-block:24px;font-size:14px;color:var(--mute)}footer p{margin-inline:auto;max-width:1180px}
@@ -73,7 +73,7 @@ body.work footer{padding-bottom:100px}
 <main>
 <section id="intro"><h2>怎麼使用</h2><ol>
 <li>在學習扶助評量系統下載「特定學生測驗報告」（例如「202605特定學生測驗報告.xlsx」）。</li>
-<li>把檔案放到上面的框框，選康軒、翰林或南一，「現今單元」會自動帶入，可以再修改。</li>
+<li>把檔案放到上面的框框，選康軒、翰林或南一，「現今單元」會自動帶入，可以再修改。國語文則是帶入報告裡的「教學重點」。</li>
 <li>點選教學策略、教材資源和學習困難說明，也可以自己打字。</li>
 <li>下載 Excel。教學後才要填的「學習困難說明」，在 Excel 裡一樣有下拉選單可以選。</li>
 <li>不同科目分開做：每一科上傳一份報告、下載一個檔案。全部完成後按「清除資料」。</li>
@@ -98,7 +98,7 @@ body.work footer{padding-bottom:100px}
 <script>
 {
 const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const FIELDS=[['unit','現今單元'],['strategy','教學策略'],['resource','教材、資源或使用平台'],['diff','學習困難說明（教學後）']];
+const fields=()=>[['unit',sub().focus?'教學重點':'現今單元'],['strategy','教學策略'],['resource','教材、資源或使用平台'],['diff','學習困難說明（教學後）'],...(sub().focus?[['note','教材使用補充說明']]:[])];
 let S=null,undo=[],dirty=false;   // S：{rep,pub,g,view,year,cls,sample}
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const G=()=>S.rep.grades[S.g];
@@ -109,9 +109,10 @@ const shown=()=>G().items.filter(x=>S.view==='all'||needsWork(x));
 const opts=a=>a.map(o=>`<option>${h(o)}</option>`).join('');
 const group=(l,a)=>a.length?`<optgroup label="${h(l)}">${opts(a)}</optgroup>`:'';
 
-function autoUnits(){for(const g of S.rep.grades)for(const x of g.items)if(!x.fill.touched)x.fill.unit=isMath()?suggestUnits(S.pub,x.content):[]}
+function autoUnits(){for(const g of S.rep.grades)for(const x of g.items)if(!x.fill.touched)x.fill.unit=isMath()?suggestUnits(S.pub,x.content):sub().focus&&x.focus?[x.focus]:[]}
+const foci=g=>[...new Set(g.items.map(x=>x.focus).filter(Boolean))],allGrades=n=>[n,...[1,2,3,4,5,6].filter(i=>i!==n)],topicText=x=>x.content+' '+x.focus;
 function start(rep,sample){
-  rep.grades.forEach(g=>g.items.forEach(x=>x.fill={unit:[],strategy:[],resource:[],diff:[]}));
+  rep.grades.forEach(g=>g.items.forEach(x=>x.fill={unit:[],strategy:[],resource:[],diff:[],note:[]}));
   const p=store.get('plan-pub');
   S={rep,pub:PUBLISHERS.includes(p)?p:'康軒',g:0,view:'need',subject:rep.subject||'數學',...(S&&!S.sample?{year:S.year,term:S.term,cls:S.cls}:{...currentTerm(),cls:''}),sample:!!sample};
   undo=[];dirty=false;autoUnits();showWork();
@@ -144,18 +145,22 @@ function render(){
   seg('view',[['need',`需要補強 ${need.length} 題`,S.view==='need'],['all',`全部 ${all.length} 題`,S.view==='all']]);
   $('head').textContent=`${G().name}，${G().students.length} 位學生`;
   $('rows').innerHTML=shown().map(x=>`<article data-i="${all.indexOf(x)}">${row(x)}</article>`).join('')||'<p>每一題都答對了，沒有需要補強的題目。</p>';
-  $('msg').textContent=isMath()?'':`${S.subject}的「現今單元」請從選單選第幾${sub().lesson}，或自行輸入。`;
+  $('msg').textContent=isMath()?'':sub().focus?'「教學重點」已從報告的評量重點帶入。':`${S.subject}的「現今單元」請從選單選第幾${sub().lesson}，或自行輸入。`;
 }
 function row(x){
   const miss=G().students.filter((_,i)=>/[ＸXx╳✕]/.test(x.marks[i]));
   const part=G().students.filter((_,i)=>/△/.test(x.marks[i]));
-  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p><div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:part.length?'':'全部答對'}${part.length?`${miss.length?'；':''}<b>${part.length} 人部分答對</b>　${part.map(h).join('、')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${FIELDS.map(([k,t])=>`<div data-k="${k}"><span class="cap">${t}</span>${x.fill[k].length?`<div class="chips ${k}">${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}</div>`:''}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'再加一個…':'請選擇…'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
+  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p>${x.focus&&!sub().focus?`<div class="who">${h(x.focus)}</div>`:''}<div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:part.length?'':'全部答對'}${part.length?`${miss.length?'；':''}<b>${part.length} 人部分答對</b>　${part.map(h).join('、')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${fields().map(([k,t])=>`<div data-k="${k}"><span class="cap">${t}</span>${x.fill[k].length?`<div class="chips ${k}">${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}</div>`:''}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'再加一個…':'請選擇…'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
 }
 function choices(k,x){
-  if(k==='strategy')return opts(sub().strategies);
+  if(k==='strategy'){
+    const re=S.subject==='國語文'&&STRATEGY_HINT.find(([q])=>q.test(x.content))?.[1];
+    return re?group('這類題目常用',sub().strategies.filter(s=>re.test(s)))+group('其他策略',sub().strategies.filter(s=>!re.test(s))):opts(sub().strategies);
+  }
   if(k==='resource')return opts(sub().resources);
-  if(k==='diff')return diffFor(x.content,S.subject).map(([l,a])=>group(l,a)).join('');
-  const n=+/C-(\d)/.exec(x.content)?.[1]||gradeNo(G()),o=[n,...[1,2,3,4,5,6].filter(i=>i!==n)];
+  if(k==='diff')return diffFor(topicText(x),S.subject).map(([l,a])=>group(l,a)).join('');
+  if(k==='unit'&&sub().focus)return opts(foci(G()));
+  const n=+/C-(\d)/.exec(x.content)?.[1]||gradeNo(G()),o=allGrades(n);
   return(isMath()?group('建議單元',suggestUnits(S.pub,x.content)):'')+o.map(i=>group(`${isMath()?S.pub:S.subject} ${i} 年級`,unitsOf(i))).join('');
 }
 const snap=()=>{undo.push(JSON.stringify(S.rep.grades.map(g=>g.items.map(x=>x.fill))));if(undo.length>50)undo.shift();$('undo').disabled=false;dirty=true};
@@ -208,12 +213,12 @@ addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 let dl=null;if(window.claude?.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
 $('save').onclick=async()=>{
   const cls=S.cls&&'_'+S.cls.replace(/班?$/,'班'),name=`${S.year||currentTerm().year}學年度第${S.term===1?'一':'二'}學期學習扶助課程規畫表${cls}`;
-  const grades=S.rep.grades,units=grades.map(g=>{const n=gradeNo(g);return [...unitsOf(n),...[1,2,3,4,5,6].filter(i=>i!==n).flatMap(unitsOf)]});
-  const diffs=[...new Set([...grades.flatMap(g=>g.items.filter(needsWork)).flatMap(x=>diffFor(x.content,S.subject)).flatMap(([,a])=>a)])];
+  const grades=S.rep.grades,units=grades.map(g=>{const n=gradeNo(g);return sub().focus?foci(g):allGrades(n).flatMap(unitsOf)});
+  const diffs=[...new Set([...grades.flatMap(g=>g.items.filter(needsWork)).flatMap(x=>diffFor(topicText(x),S.subject)).flatMap(([,a])=>a)])];
   if(!diffs.length)diffs.push(...sub().general.flatMap(([,a])=>a));
   $('save').disabled=true;
   try{
-    const blob=await buildPlan({title:name,grades,units,diffs,strategies:sub().strategies,resources:sub().resources}),filename=(name+'_'+S.subject).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
+    const blob=await buildPlan({title:name,grades,units,diffs,strategies:sub().strategies,resources:sub().resources,focus:!!sub().focus,optSheet:sub().sheet,notes:sub().focus?allGrades(gradeNo(grades[0])).flatMap(unitsOf):[]}),filename=(name+'_'+S.subject).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
     if(dl)await dl.save({filename,data:blob});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
     dirty=false;$('msg').textContent='已產生 '+filename+'。做下一科時，直接換一份測驗報告即可。';
