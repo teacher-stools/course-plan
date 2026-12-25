@@ -8,7 +8,7 @@
 <meta name="claude:search" content="國小學習扶助課程規畫表產生器，可用於數學、國語文和英語。老師上傳評量系統下載的特定學生測驗報告，網頁自動合併成課程規畫表，再從選單填現今單元（康軒、翰林、南一）、教學策略、教材資源與學習困難說明，最後下載 Excel。淡紫色頁首、逐題卡片式表單。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#16142a);--ink:light-dark(#1d1a3a,#f1effb);--mute:light-dark(#5a5674,#b5b0d0);--line:light-dark(#d9d6ea,#3b3760);--band:light-dark(#b9b7ff,#2d2963);--soft:light-dark(#f3f2fc,#1f1c3a);--go:light-dark(#2b2472,#c9c6ff);--goink:light-dark(#fff,#1d1a3a);--bad:light-dark(#b3231b,#ff9d94);
---unit:light-dark(#fff27a,#5d5410);--strategy:light-dark(#cfceff,#403b8a);--resource:light-dark(#c9e4b8,#33582a);--diff:light-dark(#fad9c3,#6e4022)}
+--unit:light-dark(#fff27a,#5d5410)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -39,29 +39,38 @@ ol{padding-left:1.4em;margin-block:0 0;max-width:46em}li{margin-bottom:8px}
 fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button[aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:700}
-.all{background:var(--soft);border-radius:12px;padding:16px;margin-bottom:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:end}
-.all p{margin:0;grid-column:1/-1}.all select{width:100%}
+.all{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:28px}
+.all b{font-size:15px}.all select{width:15em}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:4px}
-article{border-top:1px solid var(--line);padding-block:20px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 32px}
-.q{display:grid;grid-template-columns:2.4em 1fr;align-content:start}
-.no{font-size:22px;font-weight:800;line-height:1.3}
-.q p{margin-bottom:6px;font-weight:600}
-.who{font-size:15px;color:var(--mute)}.who b{color:var(--bad)}
-details{font-size:14px;color:var(--mute);margin-top:6px}summary{cursor:pointer;padding-block:6px}
-.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-.f>div{display:grid;gap:6px;align-content:start}
-.f .cap{font-size:14px;font-weight:700}
-.f select,.f input{width:100%}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{min-height:36px;text-align:left;border:0;border-radius:6px;padding:5px 10px;font-size:15px;line-height:1.4}
-.chips button::after{content:" ×";font-weight:700;opacity:.65}
-.unit button{background:var(--unit)}.strategy button{background:var(--strategy)}.resource button{background:var(--resource)}.diff button{background:var(--diff)}.note button{background:var(--soft);outline:1px solid var(--line)}
+.cols,article{display:grid;grid-template-columns:minmax(0,1.9fr) repeat(var(--n,4),minmax(0,1fr));column-gap:24px}
+.cols{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:2px solid var(--ink);padding-block:10px;font-size:14px;font-weight:700;line-height:1.4;align-items:end}
+.key::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--k)}
+.unit{--k:light-dark(#e3cf1f,#b9a52a)}.strategy{--k:light-dark(#8f8cf0,#8f8cf0)}.resource{--k:light-dark(#7fbb62,#7fbb62)}.diff{--k:light-dark(#eb9f6c,#eb9f6c)}.note{--k:light-dark(#8b87a3,#8b87a3)}
+article{border-bottom:1px solid var(--line);padding-block:16px}
+.q{display:grid;grid-template-columns:2.2em 1fr;align-content:start;line-height:1.5}
+.no{font-weight:800}
+.q p{margin-bottom:4px;font-weight:600}
+.who{font-size:14px;color:var(--mute)}.who b{color:var(--bad);font-weight:600}
+details{font-size:14px;color:var(--mute)}summary{cursor:pointer;padding-block:4px}
+.f{display:contents}
+.cell{position:relative;display:flex;flex-wrap:wrap;gap:4px;align-content:start;align-items:start}
+.cell .cap{display:none;font-size:14px;font-weight:700}
+.cell button{min-height:0;text-align:left;border:0;background:none;border-radius:6px;padding:0 4px;margin-left:-4px;font-size:15px;line-height:1.6;max-width:calc(100% - 28px)}
+.cell button::after{content:" ×";color:var(--mute)}
+.cell button:hover{background:var(--soft)}
+.cell select{appearance:none;min-height:0;height:28px;border:0;background:none;padding:0 4px;margin-left:-8px;font-size:15px;color:var(--mute);cursor:pointer;width:6em}
+.cell button+select{position:absolute;top:0;right:0;width:28px;margin-left:0;text-align:center}
+.cell select:hover{background:var(--soft);color:var(--ink)}
+.cell select option,.cell select optgroup{color:var(--ink);background:var(--bg)}
+.cell input{width:100%;min-height:36px;padding:4px 8px}
 #dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px);max-width:none;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:flex-end}
 #msg{font-size:15px;color:var(--mute)}
 footer{background:var(--soft);padding-block:24px;font-size:14px;color:var(--mute)}footer p{margin-inline:auto;max-width:1180px}
 body.work footer{padding-bottom:100px}
-@media(max-width:820px){article{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.f{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:960px){.cols{display:none}#rows{border-top:2px solid var(--ink)}article{grid-template-columns:minmax(0,1fr);row-gap:10px}
+.cell{padding-left:9.5em;min-height:28px}.cell .cap{display:block;position:absolute;left:0;top:2px;width:9em;line-height:1.5}
+.cell button{padding-block:4px}.cell select{height:36px}.cell button+select{width:44px}.cell button{max-width:calc(100% - 44px)}}
+@media(max-width:480px){.cell{padding-left:7.2em}.cell .cap{width:6.8em}.all select,.all button{width:100%}}
 </style></head><body>
 <header>
 <h1>學習扶助課程規畫表</h1>
@@ -87,8 +96,9 @@ body.work footer{padding-bottom:100px}
 <fieldset id="pubBox"><legend>教科書版本</legend><div class="seg" id="pub"></div></fieldset>
 <fieldset id="gradeBox"><legend>年級</legend><div class="seg" id="grade"></div></fieldset>
 </div>
-<div class="all"><p><b>整班一起填</b>　選一個，就加到下面列出的每一題</p><select id="allS" aria-label="每題加上教學策略"></select><select id="allR" aria-label="每題加上教材資源"></select><button type="button" id="undo" disabled>復原上一步</button></div>
+<div class="all"><b>每一題都加上</b><select id="allS" aria-label="每題加上教學策略"></select><select id="allR" aria-label="每題加上教材資源"></select><button type="button" id="undo" disabled>復原上一步</button></div>
 <div class="bar"><div><h2 id="head"></h2></div><div class="seg" id="view"></div></div>
+<div class="cols" id="cols" aria-hidden="true"></div>
 <div id="rows"></div>
 </section>
 </main>
@@ -98,7 +108,7 @@ body.work footer{padding-bottom:100px}
 <script>
 {
 const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fields=()=>[['unit',sub().focus?'教學重點':'現今單元'],['strategy','教學策略'],['resource','教材、資源或使用平台'],['diff','學習困難說明（教學後）'],...(sub().note?[['note','教材使用補充說明']]:[])];
+const fields=()=>[['unit',sub().focus?'教學重點':'現今單元'],['strategy','教學策略'],['resource','教材、資源'],['diff','學習困難（教學後）'],...(sub().note?[['note','教材補充說明']]:[])];
 let S=null,undo=[],dirty=false;   // S：{rep,pub,g,view,year,cls,sample}
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const G=()=>S.rep.grades[S.g];
@@ -134,8 +144,8 @@ function clearAll(){
 }
 const seg=(id,list)=>$(id).innerHTML=list.map(([v,t,on])=>`<button type="button" data-v="${h(v)}" aria-pressed="${on}">${h(t)}</button>`).join('');
 function render(){
-  $('allS').innerHTML='<option value="">每題加上教學策略…</option>'+opts(sub().strategies);
-  $('allR').innerHTML='<option value="">每題加上教材、資源…</option>'+opts(sub().resources);
+  $('allS').innerHTML='<option value="">教學策略…</option>'+opts(sub().strategies);
+  $('allR').innerHTML='<option value="">教材、資源…</option>'+opts(sub().resources);
   $('undo').disabled=!undo.length;$('pubBox').hidden=!isMath();
   seg('subj',Object.keys(SUBJECTS).map(p=>[p,p,p===S.subject]));
   seg('pub',PUBLISHERS.map(p=>[p,p,p===S.pub]));
@@ -144,13 +154,15 @@ function render(){
   const all=G().items,need=all.filter(needsWork);
   seg('view',[['need',`需要補強 ${need.length} 題`,S.view==='need'],['all',`全部 ${all.length} 題`,S.view==='all']]);
   $('head').textContent=`${G().name}，${G().students.length} 位學生`;
+  $('work').style.setProperty('--n',fields().length);$('cols').hidden=!shown().length;
+  $('cols').innerHTML='<span>題目</span>'+fields().map(([k,t])=>`<span class="key ${k}">${t}</span>`).join('');
   $('rows').innerHTML=shown().map(x=>`<article data-i="${all.indexOf(x)}">${row(x)}</article>`).join('')||'<p>每一題都答對了，沒有需要補強的題目。</p>';
   $('msg').textContent=isMath()?'':'「教學重點」已從報告的評量重點帶入。';
 }
 function row(x){
   const miss=G().students.filter((_,i)=>/[ＸXx╳✕]/.test(x.marks[i]));
   const part=G().students.filter((_,i)=>/△/.test(x.marks[i]));
-  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p>${x.focus&&!sub().focus?`<div class="who">${h(x.focus)}</div>`:''}<div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:part.length?'':'全部答對'}${part.length?`${miss.length?'；':''}<b>${part.length} 人部分答對</b>　${part.map(h).join('、')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${fields().map(([k,t])=>`<div data-k="${k}"><span class="cap">${t}</span>${x.fill[k].length?`<div class="chips ${k}">${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}</div>`:''}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'再加一個…':'請選擇…'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
+  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p>${x.focus&&!sub().focus?`<div class="who">${h(x.focus)}</div>`:''}<div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:part.length?'':'全部答對'}${part.length?`${miss.length?'；':''}<b>${part.length} 人部分答對</b>　${part.map(h).join('、')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${fields().map(([k,t])=>`<div class="cell" data-k="${k}"><span class="cap key ${k}">${t}</span>${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'＋':'＋ 選擇'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
 }
 function choices(k,x){
   if(k==='strategy'){
