@@ -19,7 +19,7 @@ header{background:var(--band);padding-block:32px 36px}
 h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin-block:0 8px;font-weight:800}
 h2{font-size:22px;margin-block:0 4px}
 p{margin-block:0 12px;max-width:44em}
-header>p{margin-inline:auto;max-width:1180px}
+header p{max-width:40em}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 12px;max-width:100%}
 button{cursor:pointer}
 :focus-visible{outline:3px solid light-dark(#5b4bff,#c9c6ff);outline-offset:2px}
@@ -42,39 +42,51 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}
 .all{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:28px}
 .all b{font-size:15px}.all select{width:15em}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:4px}
-.cols,article{display:grid;grid-template-columns:minmax(0,1.9fr) repeat(var(--n,4),minmax(0,1fr));column-gap:24px}
-.cols{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:2px solid var(--ink);padding-block:10px;font-size:14px;font-weight:700;line-height:1.4;align-items:end}
-.key::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--k)}
-.unit{--k:light-dark(#e3cf1f,#b9a52a)}.strategy{--k:light-dark(#8f8cf0,#8f8cf0)}.resource{--k:light-dark(#7fbb62,#7fbb62)}.diff{--k:light-dark(#eb9f6c,#eb9f6c)}.note{--k:light-dark(#8b87a3,#8b87a3)}
-article{border-bottom:1px solid var(--line);padding-block:16px}
-.q{display:grid;grid-template-columns:2.2em 1fr;align-content:start;line-height:1.5}
-.no{font-weight:800}
-.q p{margin-bottom:4px;font-weight:600}
-.who{font-size:14px;color:var(--mute)}.who b{color:var(--bad);font-weight:600}
+.cols,article{display:grid;grid-template-columns:minmax(0,1.9fr) repeat(var(--n,4),minmax(0,1fr));column-gap:8px}
+.cols{position:sticky;top:0;z-index:1;background:var(--bg);padding-block:10px;font-size:14px;font-weight:700;line-height:1.4;align-items:stretch}.cols>:first-child{align-self:center}
+.key{background:var(--k);color:#1d1a3a;border-radius:10px;padding:8px 10px}
+.unit{--k:#ffe24d;--t:light-dark(#fff3a8,#5d5410);--e:light-dark(#fffbe3,#26230f)}
+.strategy{--k:#c79bff;--t:light-dark(#e6d3ff,#51338a);--e:light-dark(#f8f3ff,#231a3a)}
+.resource{--k:#9fdc84;--t:light-dark(#cfeebf,#2f5a22);--e:light-dark(#f2fbee,#18281a)}
+.diff{--k:#ffb58a;--t:light-dark(#ffdcc6,#74401f);--e:light-dark(#fff5ef,#2d1d17)}
+.note{--k:#7fd6e8;--t:light-dark(#c5eef6,#1d5663);--e:light-dark(#eefafd,#132830)}
+article{padding-block:4px}
+.q{display:grid;grid-template-columns:36px 1fr;gap:0 12px;align-content:start;line-height:1.5;padding:8px 12px 8px 0}
+.no{font-weight:800;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--band)}
+.q p{margin-block:5px 6px;font-weight:600}
+.who{font-size:14px;color:var(--mute)}.who b{color:var(--bad);font-weight:700}
+.who{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.who i{font-style:normal;border-radius:99px;padding:1px 10px;color:var(--ink);background:light-dark(#ffdeda,#5c2622)}.who i.pt{background:light-dark(#ffeeb0,#574a10)}
 details{font-size:14px;color:var(--mute)}summary{cursor:pointer;padding-block:4px}
 .f{display:contents}
-.cell{position:relative;display:flex;flex-wrap:wrap;gap:4px;align-content:start;align-items:start}
+.cell{position:relative;display:flex;flex-wrap:wrap;gap:4px;align-content:start;align-items:start;background:var(--e);border-radius:10px;padding:11px 10px;transition:background .25s}
+.cell:has([data-del]){background:var(--t)}
 .cell .cap{display:none;font-size:14px;font-weight:700}
 .cell button{min-height:0;text-align:left;border:0;background:none;border-radius:6px;padding:0 4px;margin-left:-4px;font-size:15px;line-height:1.6;max-width:calc(100% - 28px)}
-.cell button::after{content:" ×";color:var(--mute)}
-.cell button:hover{background:var(--soft)}
+.cell button::after{content:" ×";opacity:.6}
+.cell button:hover{background:light-dark(#fff9,#0005)}
 .cell select{appearance:none;min-height:0;height:28px;border:0;background:none;padding:0 4px;margin-left:-8px;font-size:15px;color:var(--mute);cursor:pointer;width:6em}
-.cell button+select{position:absolute;top:0;right:0;width:28px;margin-left:0;text-align:center}
-.cell select:hover{background:var(--soft);color:var(--ink)}
+.cell button+select{position:absolute;top:10px;right:6px;width:28px;margin-left:0;text-align:center}
+.cell select:hover{background:light-dark(#fff9,#0005);color:var(--ink)}
 .cell select option,.cell select optgroup{color:var(--ink);background:var(--bg)}
 .cell input{width:100%;min-height:36px;padding:4px 8px}
+#prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-top:4px}
+#prog span{display:block;width:180px;height:10px;border-radius:9px;background:var(--e);overflow:hidden;outline:1px solid var(--line)}#prog span::before{content:"";display:block;height:100%;width:var(--w);background:var(--k);transition:width .3s}
+.top{display:grid;grid-template-columns:1fr auto;gap:0 32px;align-items:end}.top svg{width:300px;height:auto;display:block;margin-bottom:-20px}
+body.work .top svg{width:190px}
+@media(max-width:820px){.top{grid-template-columns:1fr}.top svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px);max-width:none;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:flex-end}
 #msg{font-size:15px;color:var(--mute)}
 footer{background:var(--soft);padding-block:24px;font-size:14px;color:var(--mute)}footer p{margin-inline:auto;max-width:1180px}
 body.work footer{padding-bottom:100px}
-@media(max-width:960px){.cols{display:none}#rows{border-top:2px solid var(--ink)}article{grid-template-columns:minmax(0,1fr);row-gap:10px}
-.cell{padding-left:9.5em;min-height:28px}.cell .cap{display:block;position:absolute;left:0;top:2px;width:9em;line-height:1.5}
+@media(max-width:960px){.cols{display:none}article{grid-template-columns:minmax(0,1fr);row-gap:6px;padding-block:14px;border-top:1px solid var(--line)}
+.cell{padding:6px 10px 6px 9.5em}.cell .cap{display:block;position:absolute;left:10px;top:12px;width:9em;line-height:1.5;padding:0;background:none;color:inherit}.cell button+select{top:6px}
 .cell button{padding-block:4px}.cell select{height:36px}.cell button+select{width:44px}.cell button{max-width:calc(100% - 44px)}}
-@media(max-width:480px){.cell{padding-left:7.2em}.cell .cap{width:6.8em}.all select,.all button{width:100%}}
+@media(max-width:480px){.cell{padding-left:7.6em}.cell.diff{min-height:64px}.cell .cap{width:6.4em}.all select,.all button{width:100%}}
 </style></head><body>
 <header>
-<h1>學習扶助課程規畫表</h1>
-<p>上傳評量系統下載的「特定學生測驗報告」，自動合併成課程規畫表。學生資料只在這台電腦的瀏覽器裡處理，不會上傳，網頁也設定為禁止對外連線。</p>
+<div class="top"><div><h1>學習扶助課程規畫表</h1>
+<p>上傳評量系統下載的「特定學生測驗報告」，自動合併成課程規畫表。學生資料只在這台電腦的瀏覽器裡處理，不會上傳，網頁也設定為禁止對外連線。</p></div><svg viewBox="0 0 300 170" aria-hidden="true"><g transform="rotate(-4 130 100)"><rect x="34" y="18" width="190" height="160" rx="10" fill="#fff"/><rect x="48" y="32" width="96" height="10" rx="5" fill="#2b2472"/><g><rect x="48" y="54" width="36" height="20" rx="5" fill="#ffe24d"/><rect x="90" y="54" width="36" height="20" rx="5" fill="#c79bff"/><rect x="132" y="54" width="36" height="20" rx="5" fill="#9fdc84"/><rect x="174" y="54" width="36" height="20" rx="5" fill="#ffb58a"/><rect x="48" y="80" width="36" height="24" rx="5" fill="#fff3a8"/><rect x="90" y="80" width="36" height="24" rx="5" fill="#e6d3ff"/><rect x="132" y="80" width="36" height="24" rx="5" fill="#cfeebf"/><rect x="174" y="80" width="36" height="24" rx="5" fill="#ffdcc6"/><rect x="48" y="110" width="36" height="24" rx="5" fill="#fff3a8"/><rect x="90" y="110" width="36" height="24" rx="5" fill="#e6d3ff"/><rect x="132" y="110" width="36" height="24" rx="5" fill="#eeedf6"/><rect x="174" y="110" width="36" height="24" rx="5" fill="#eeedf6"/></g></g><g transform="translate(166 132) rotate(-38)"><path d="M0 0 22-11V11Z" fill="#f6d3ab"/><path d="M0 0 8-4V4Z" fill="#1d1a3a"/><rect x="22" y="-11" width="86" height="22" fill="#ff7a4d"/><rect x="22" y="-4" width="86" height="8" fill="#ff9a75"/><rect x="108" y="-11" width="10" height="22" fill="#d9d6ea"/><rect x="118" y="-11" width="16" height="22" rx="6" fill="#ff9db0"/></g></svg></div>
 <input type="file" id="file" accept=".xlsx,.xlsm"><label id="drop" for="file"><b id="dropT">選擇測驗報告（.xlsx）</b><span id="dropS">點這裡選檔，或把檔案拖進來。不需要改檔名，也不用準備範本。</span></label>
 <div class="alt" id="alt"><button id="demo" type="button">先用範例試試看</button><span>範例的學生姓名與成績都是虛構的</span></div>
 <div id="err" role="alert" hidden></div>
@@ -97,7 +109,7 @@ body.work footer{padding-bottom:100px}
 <fieldset id="gradeBox"><legend>年級</legend><div class="seg" id="grade"></div></fieldset>
 </div>
 <div class="all"><b>每一題都加上</b><select id="allS" aria-label="每題加上教學策略"></select><select id="allR" aria-label="每題加上教材資源"></select><button type="button" id="undo" disabled>復原上一步</button></div>
-<div class="bar"><div><h2 id="head"></h2></div><div class="seg" id="view"></div></div>
+<div class="bar"><div><h2 id="head"></h2><div id="prog" class="strategy"></div></div><div class="seg" id="view"></div></div>
 <div class="cols" id="cols" aria-hidden="true"></div>
 <div id="rows"></div>
 </section>
@@ -154,7 +166,7 @@ function render(){
   const all=G().items,need=all.filter(needsWork);
   seg('view',[['need',`需要補強 ${need.length} 題`,S.view==='need'],['all',`全部 ${all.length} 題`,S.view==='all']]);
   $('head').textContent=`${G().name}，${G().students.length} 位學生`;
-  $('work').style.setProperty('--n',fields().length);$('cols').hidden=!shown().length;
+  prog();$('work').style.setProperty('--n',fields().length);$('cols').hidden=!shown().length;
   $('cols').innerHTML='<span>題目</span>'+fields().map(([k,t])=>`<span class="key ${k}">${t}</span>`).join('');
   $('rows').innerHTML=shown().map(x=>`<article data-i="${all.indexOf(x)}">${row(x)}</article>`).join('')||'<p>每一題都答對了，沒有需要補強的題目。</p>';
   $('msg').textContent=isMath()?'':'「教學重點」已從報告的評量重點帶入。';
@@ -162,7 +174,7 @@ function render(){
 function row(x){
   const miss=G().students.filter((_,i)=>/[ＸXx╳✕]/.test(x.marks[i]));
   const part=G().students.filter((_,i)=>/△/.test(x.marks[i]));
-  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p>${x.focus&&!sub().focus?`<div class="who">${h(x.focus)}</div>`:''}<div class="who">${miss.length?`<b>${x.ng} 人未答對</b>　${miss.map(h).join('、')}`:part.length?'':'全部答對'}${part.length?`${miss.length?'；':''}<b>${part.length} 人部分答對</b>　${part.map(h).join('、')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${fields().map(([k,t])=>`<div class="cell" data-k="${k}"><span class="cap key ${k}">${t}</span>${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'＋':'＋ 選擇'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
+  return `<div class="q"><span class="no">${x.no}</span><div><p>${h(x.content)}</p>${x.focus&&!sub().focus?`<div class="who">${h(x.focus)}</div>`:''}<div class="who">${miss.length?`<b>${x.ng} 人未答對</b>${miss.map(n=>`<i>${h(n)}</i>`).join('')}`:part.length?'':'全部答對'}${part.length?`<b>${part.length} 人部分答對</b>${part.map(n=>`<i class="pt">${h(n)}</i>`).join('')}`:''}</div>${x.detail?`<details><summary>學習內容說明</summary>${h(x.detail)}</details>`:''}</div></div><div class="f">${fields().map(([k,t])=>`<div class="cell ${k}" data-k="${k}"><span class="cap key ${k}">${t}</span>${x.fill[k].map((v,i)=>`<button type="button" data-del="${i}" aria-label="移除 ${h(v)}">${h(v)}</button>`).join('')}<select aria-label="第 ${x.no} 題 ${t}"><option value="">${x.fill[k].length?'＋':'＋ 選擇'}</option>${choices(k,x)}<option value="*">自行輸入…</option></select></div>`).join('')}</div>`;
 }
 function choices(k,x){
   if(k==='strategy'){
@@ -177,7 +189,8 @@ function choices(k,x){
 }
 const snap=()=>{undo.push(JSON.stringify(S.rep.grades.map(g=>g.items.map(x=>x.fill))));if(undo.length>50)undo.shift();$('undo').disabled=false;dirty=true};
 const add=(x,k,v)=>{if(v&&!x.fill[k].includes(v))x.fill[k].push(v);if(k==='unit')x.fill.touched=true};
-const redraw=(art,k)=>{art.innerHTML=row(G().items[art.dataset.i]);art.querySelector(`[data-k=${k}] select`)?.focus({preventScroll:true})};
+const prog=()=>{const a=shown(),n=a.filter(x=>x.fill.strategy.length).length;$('prog').innerHTML=a.length?`<span style="--w:${n/a.length*100}%"></span>${n===a.length?'教學策略都選好了！':`教學策略已選 ${n}／${a.length} 題`}`:''};
+const redraw=(art,k)=>{prog();art.innerHTML=row(G().items[art.dataset.i]);art.querySelector(`[data-k=${k}] select`)?.focus({preventScroll:true})};
 
 $('rows').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
