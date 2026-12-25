@@ -622,8 +622,8 @@ function planSheet({title,stratN,resN,students,items,selected,unitRange,diffRang
   const n=students.length,L=7+n,c=i=>colName(i);           // 1-7 固定欄，之後是學生，再來 4 欄日期、策略、教材、困難
   const last=L+(note?8:7),D='教學日期/缺席學生座號/教師簽名';
   // 欄寬（像素），依 A4 直式安排；Excel 欄寬＝像素÷8
-  const W={no:28,B:104,C:200,D:80,cnt:23,stu:24,date:54,P:68,Q:68,R:80,...(focus&&{B:84,C:140,D:150,date:50,P:72,Q:80,R:84}),...(note&&{B:76,D:80,P:92,Q:68,R:72,S:62})};
-  const w=[[1,1,W.no],[2,2,W.B],[3,3,W.C],[4,4,W.D],[5,7,W.cnt],[8,L,W.stu],[L+1,L+4,W.date],[L+5,L+5,W.P],[L+6,L+6,W.Q],[L+7,L+7,W.R],...(note?[[last,last,W.S]]:[])].map(([a,b,x])=>[a,b,x/8]);
+  const W={no:28,B:104,C:200,D:80,cnt:23,sum:28,stu:26,date:54,P:68,Q:68,R:80,...(focus&&{B:84,C:140,D:150,date:50,P:72,Q:80,R:84}),...(note&&{B:76,D:80,P:92,Q:68,R:72,S:62})};
+  const w=[[1,1,W.no],[2,2,W.B],[3,3,W.C],[4,4,W.D],[5,6,W.cnt],[7,7,W.sum],[8,L,W.stu],[L+1,L+4,W.date],[L+5,L+5,W.P],[L+6,L+6,W.Q],[L+7,L+7,W.R],...(note?[[last,last,W.S]]:[])].map(([a,b,x])=>[a,b,x/8]);
   let r1=cellS('A1',27,title);for(let i=2;i<=L;i++)r1+=cellS(c(i)+1,28);
   for(let i=1;i<=4;i++)r1+=cellS(c(L+i)+1,29,D);
   r1+=cellS(c(L+5)+1,focus?33:23,'教學策略: ')+cellS(c(L+6)+1,25,'教材、資源或使用平台:')+cellS(c(L+7)+1,26,'學習困難說明\n(教學後)')+(note?cellS(c(last)+1,32,'教材使用補充說明'):'');
