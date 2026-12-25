@@ -73,7 +73,7 @@ body.work footer{padding-bottom:100px}
 <main>
 <section id="intro"><h2>怎麼使用</h2><ol>
 <li>在學習扶助評量系統下載「特定學生測驗報告」（例如「202605特定學生測驗報告.xlsx」）。</li>
-<li>把檔案放到上面的框框，選康軒、翰林或南一，「現今單元」會自動帶入，可以再修改。國語文則是帶入報告裡的「教學重點」。</li>
+<li>把檔案放到上面的框框，選康軒、翰林或南一，「現今單元」會自動帶入，可以再修改。國語文和英語則是帶入報告裡的「教學重點」。</li>
 <li>點選教學策略、教材資源和學習困難說明，也可以自己打字。</li>
 <li>下載 Excel。教學後才要填的「學習困難說明」，在 Excel 裡一樣有下拉選單可以選。</li>
 <li>不同科目分開做：每一科上傳一份報告、下載一個檔案。全部完成後按「清除資料」。</li>
@@ -98,13 +98,13 @@ body.work footer{padding-bottom:100px}
 <script>
 {
 const $=i=>document.getElementById(i),h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fields=()=>[['unit',sub().focus?'教學重點':'現今單元'],['strategy','教學策略'],['resource','教材、資源或使用平台'],['diff','學習困難說明（教學後）'],...(sub().focus?[['note','教材使用補充說明']]:[])];
+const fields=()=>[['unit',sub().focus?'教學重點':'現今單元'],['strategy','教學策略'],['resource','教材、資源或使用平台'],['diff','學習困難說明（教學後）'],...(sub().note?[['note','教材使用補充說明']]:[])];
 let S=null,undo=[],dirty=false;   // S：{rep,pub,g,view,year,cls,sample}
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const G=()=>S.rep.grades[S.g];
 const gradeNo=g=>+(/(\d)-\d+-\d+/.exec(g.items[0].content)?.[1]||/\d/.exec(g.name)?.[0]||0);
 const isMath=()=>S.subject==='數學',sub=()=>SUBJECTS[S.subject];
-const unitsOf=n=>isMath()?unitList(S.pub,n):lessonList(S.subject,n);
+const unitsOf=n=>isMath()?unitList(S.pub,n):lessonList(n);
 const shown=()=>G().items.filter(x=>S.view==='all'||needsWork(x));
 const opts=a=>a.map(o=>`<option>${h(o)}</option>`).join('');
 const group=(l,a)=>a.length?`<optgroup label="${h(l)}">${opts(a)}</optgroup>`:'';
@@ -145,7 +145,7 @@ function render(){
   seg('view',[['need',`需要補強 ${need.length} 題`,S.view==='need'],['all',`全部 ${all.length} 題`,S.view==='all']]);
   $('head').textContent=`${G().name}，${G().students.length} 位學生`;
   $('rows').innerHTML=shown().map(x=>`<article data-i="${all.indexOf(x)}">${row(x)}</article>`).join('')||'<p>每一題都答對了，沒有需要補強的題目。</p>';
-  $('msg').textContent=isMath()?'':sub().focus?'「教學重點」已從報告的評量重點帶入。':`${S.subject}的「現今單元」請從選單選第幾${sub().lesson}，或自行輸入。`;
+  $('msg').textContent=isMath()?'':'「教學重點」已從報告的評量重點帶入。';
 }
 function row(x){
   const miss=G().students.filter((_,i)=>/[ＸXx╳✕]/.test(x.marks[i]));
@@ -218,7 +218,7 @@ $('save').onclick=async()=>{
   if(!diffs.length)diffs.push(...sub().general.flatMap(([,a])=>a));
   $('save').disabled=true;
   try{
-    const blob=await buildPlan({title:name,grades,units,diffs,strategies:sub().strategies,resources:sub().resources,focus:!!sub().focus,optSheet:sub().sheet,notes:sub().focus?allGrades(gradeNo(grades[0])).flatMap(unitsOf):[]}),filename=(name+'_'+S.subject).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
+    const blob=await buildPlan({title:name,grades,units,diffs,strategies:sub().strategies,resources:sub().resources,focus:!!sub().focus,note:!!sub().note,optSheet:sub().sheet,notes:sub().note?allGrades(gradeNo(grades[0])).flatMap(unitsOf):[]}),filename=(name+'_'+S.subject).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
     if(dl)await dl.save({filename,data:blob});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
     dirty=false;$('msg').textContent='已產生 '+filename+'。做下一科時，直接換一份測驗報告即可。';

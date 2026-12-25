@@ -102,15 +102,15 @@ const cellS=(ref,s,v)=>v===''||v==null?`<c r="${ref}" s="${s}"/>`:typeof v==='nu
 const HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-function planSheet({title,stratN,resN,students,items,selected,unitRange,diffRange,noteRange,focus,optSheet}){
+function planSheet({title,stratN,resN,students,items,selected,unitRange,diffRange,noteRange,focus,note,optSheet}){
   const n=students.length,L=7+n,c=i=>colName(i);           // 1-7 固定欄，之後是學生，再來 4 欄日期、策略、教材、困難
-  const last=L+(focus?8:7),D='教學日期/缺席學生座號/教師簽名';
+  const last=L+(note?8:7),D='教學日期/缺席學生座號/教師簽名';
   // 欄寬（像素），依 A4 直式安排；Excel 欄寬＝像素÷8
-  const W={no:28,B:104,C:200,D:80,cnt:23,stu:24,date:54,P:68,Q:68,R:80,...(focus&&{B:76,C:140,date:50,P:92,R:72,S:62})};
-  const w=[[1,1,W.no],[2,2,W.B],[3,3,W.C],[4,4,W.D],[5,7,W.cnt],[8,L,W.stu],[L+1,L+4,W.date],[L+5,L+5,W.P],[L+6,L+6,W.Q],[L+7,L+7,W.R],...(focus?[[last,last,W.S]]:[])].map(([a,b,x])=>[a,b,x/8]);
+  const W={no:28,B:104,C:200,D:80,cnt:23,stu:24,date:54,P:68,Q:68,R:80,...(focus&&{B:84,C:140,D:150,date:50,P:72,Q:80,R:84}),...(note&&{B:76,D:80,P:92,Q:68,R:72,S:62})};
+  const w=[[1,1,W.no],[2,2,W.B],[3,3,W.C],[4,4,W.D],[5,7,W.cnt],[8,L,W.stu],[L+1,L+4,W.date],[L+5,L+5,W.P],[L+6,L+6,W.Q],[L+7,L+7,W.R],...(note?[[last,last,W.S]]:[])].map(([a,b,x])=>[a,b,x/8]);
   let r1=cellS('A1',27,title);for(let i=2;i<=L;i++)r1+=cellS(c(i)+1,28);
   for(let i=1;i<=4;i++)r1+=cellS(c(L+i)+1,29,D);
-  r1+=cellS(c(L+5)+1,focus?33:23,'教學策略: ')+cellS(c(L+6)+1,25,'教材、資源或使用平台:')+cellS(c(L+7)+1,26,'學習困難說明\n(教學後)')+(focus?cellS(c(last)+1,32,'教材使用補充說明'):'');
+  r1+=cellS(c(L+5)+1,focus?33:23,'教學策略: ')+cellS(c(L+6)+1,25,'教材、資源或使用平台:')+cellS(c(L+7)+1,26,'學習困難說明\n(教學後)')+(note?cellS(c(last)+1,32,'教材使用補充說明'):'');
   const h2=['題號','基本學習內容','學習表現/學習內容',focus?'教學重點':'現今單元','學生表現○','學生表現╳','合計'],st=[1,2,2,focus?2:3,4,4,5];
   let r2=h2.map((t,i)=>cellS(c(i+1)+2,st[i],t)).join('')+students.map((t,i)=>cellS(c(8+i)+2,5,circled(i+1)+t)).join('');
   for(let i=1;i<=last-L;i++)r2+=cellS(c(L+i)+2,i===4?30:24);
@@ -118,18 +118,18 @@ function planSheet({title,stratN,resN,students,items,selected,unitRange,diffRang
   let body=`<row r="1" ht="20.25" customHeight="1">${r1}</row><row r="2" ht="${Math.max(96,longest*17.5+6)}" customHeight="1">${r2}</row>`;
   items.forEach((it,k)=>{
     const r=k+3,x=it.fill,j=a=>(a||[]).join('\n');
-    const ht=Math.max(60,textHeight(it.content,W.B),textHeight(it.detail,W.C),textHeight(j(x.unit),W.D),textHeight(j(x.strategy),W.P),textHeight(j(x.resource),W.Q),textHeight(j(x.diff),W.R),focus?textHeight(j(x.note),W.S):0);
+    const ht=Math.max(60,textHeight(it.content,W.B),textHeight(it.detail,W.C),textHeight(j(x.unit),W.D),textHeight(j(x.strategy),W.P),textHeight(j(x.resource),W.Q),textHeight(j(x.diff),W.R),note?textHeight(j(x.note),W.S):0);
     body+=`<row r="${r}" ht="${Math.min(409,Math.ceil(ht))}" customHeight="1">`+
       cellS('A'+r,6,it.no)+cellS('B'+r,7,it.content)+cellS('C'+r,7,it.detail)+cellS('D'+r,31,j(x.unit))+
       cellS('E'+r,9,it.ok)+cellS('F'+r,9,it.ng)+cellS('G'+r,9,it.total)+
       it.marks.map((m,i)=>cellS(c(8+i)+r,10,m)).join('')+
       [1,2,3,4].map(i=>cellS(c(L+i)+r,11)).join('')+
-      cellS(c(L+5)+r,31,j(x.strategy))+cellS(c(L+6)+r,31,j(x.resource))+cellS(c(L+7)+r,31,j(x.diff))+(focus?cellS(c(last)+r,31,j(x.note)):'')+'</row>';
+      cellS(c(L+5)+r,31,j(x.strategy))+cellS(c(L+6)+r,31,j(x.resource))+cellS(c(L+7)+r,31,j(x.diff))+(note?cellS(c(last)+r,31,j(x.note)):'')+'</row>';
   });
   const end=Math.max(3,items.length+2);
   const dv=(col,f)=>`<dataValidation type="list" errorStyle="information" allowBlank="1" sqref="${col}3:${col}${end}"><formula1>${f}</formula1></dataValidation>`;
   const dvs=[[c(L+5),`'${optSheet}'!`+'$A$2:$A$'+(stratN+1)],[c(L+6),`'${optSheet}'!`+'$B$2:$B$'+(resN+1)],[c(L+7),diffRange]];
-  if(focus&&noteRange)dvs.push([c(last),noteRange]);
+  if(note&&noteRange)dvs.push([c(last),noteRange]);
   if(unitRange)dvs.push(['D',unitRange]);
   const merges=['A1:'+c(L)+1,...Array.from({length:last-L},(_,k)=>k+1).map(i=>`${c(L+i)}1:${c(L+i)}2`)];
   return HEAD+`<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${c(last)}${end}"/><sheetViews><sheetView ${selected?'tabSelected="1" ':''}workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${w.map(([a,b,x])=>`<col min="${a}" max="${b}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><dataValidations count="${dvs.length}">${dvs.map(d=>dv(...d)).join('')}</dataValidations><printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
@@ -142,17 +142,17 @@ const listSheet=(cols,widths,head,body,rowHt)=>{
 
 // grades: [{name,students,items(含 fill)}]，units: 每個年級的「現今單元」下拉清單
 const needsWork=x=>x.ng>0||x.marks.some(m=>/△/.test(m));   // 有人答錯或部分答對
-async function buildPlan({title,grades,units,diffs,strategies,resources,notes=[],focus=false,optSheet='B5大小'}){
+async function buildPlan({title,grades,units,diffs,strategies,resources,notes=[],focus=false,note=false,optSheet='B5大小'}){
   const sheets=[],multi=grades.length>1;
   const uCols=grades.map((g,i)=>[(focus?'教學重點':'現今單元')+(multi?`（${g.name}）`:''),...(units[i]||[])]);
   const diffCol=colName(uCols.length+1),diffRange=`選單!$${diffCol}$2:$${diffCol}$${diffs.length+1}`,noteCol=colName(uCols.length+2),noteRange=notes.length?`選單!$${noteCol}$2:$${noteCol}$${notes.length+1}`:'';
   grades.forEach((g,i)=>{
     const col=colName(i+1),unitRange=units[i]?.length?`選單!$${col}$2:$${col}$${units[i].length+1}`:'',sfx=multi?'_'+g.name:'';
-    const base={title,stratN:strategies.length,resN:resources.length,students:g.students,unitRange,diffRange,noteRange,focus,optSheet};
+    const base={title,stratN:strategies.length,resN:resources.length,students:g.students,unitRange,diffRange,noteRange,focus,note,optSheet};
     sheets.push({name:('刪除全對的能力指標'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items.filter(needsWork),selected:i===0})});
     sheets.push({name:('課程規畫表無刪除'+sfx).slice(0,31),plan:1,xml:planSheet({...base,items:g.items})});
   });
-  sheets.push({name:optSheet,xml:listSheet([['教學策略:',...strategies],['教材、資源或使用平台:',...resources]],focus?[62,46]:[37.3,39.1],[18,19],20,39.75)});
+  sheets.push({name:optSheet,xml:listSheet([['教學策略:',...strategies],['教材、資源或使用平台:',...resources]],note?[62,46]:[37.3,39.1],[18,19],20,39.75)});
   sheets.push({name:'選單',xml:listSheet([...uCols,['學習困難說明',...diffs],...(notes.length?[['教材使用補充說明',...notes]]:[])],[...uCols.map(()=>40),60,40],[...uCols.map(()=>18),19,18],20,22)});
   const z=new JSZip(),T='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
   const ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
